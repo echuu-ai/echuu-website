@@ -1,0 +1,387 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Galatea 发布</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 版式：一屏电影开场（动画 → 滚动换成双人主视觉）+ 窄栏衬线正文，像一篇刊物的发布文章 */
+@font-face { font-family: "Galatea Title"; src: url(data:font/ttf;base64,{{FONT}}) format("truetype"); font-display: swap; }
+:root {
+  --paper: #eef1f6;        /* 月光下的纸：偏冷的白 */
+  --ink: #101a33;          /* 夜空藏青 */
+  --ink-soft: #46506a;
+  --rule: #c9d1e0;
+  --accent: #0553da;       /* Cory 渐变里的深蓝 */
+  --night: #05070f;        /* 开场的黑 */
+  --halo: #bfe9ff;
+  --f-title: "Galatea Title", "Noto Serif SC", "Songti SC", serif;
+  --f-serif: "Noto Serif SC", "Songti SC", "STSong", serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0b1226; --ink: #e6ecf7; --ink-soft: #9aa6c0; --rule: #243256; --accent: #6fc8ff; color-scheme: dark; } }
+:root[data-theme="dark"] { --paper: #0b1226; --ink: #e6ecf7; --ink-soft: #9aa6c0; --rule: #243256; --accent: #6fc8ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--f-serif); margin: 0; }
+
+/* ---------- 开场：网页实时渲染，铺满窗口 ---------- */
+.hero { position: relative; height: 640vh; background: var(--night); color: #f2f6ff; }
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--night); }
+.stage canvas, .stage .fallback, .stage .fallback img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage .fallback img { object-fit: cover; filter: blur(14px) brightness(.8); transform: scale(1.04); }   /* 模型下载完之前先给官宣静帧，不让开头黑屏 */
+.no-webgl .stage .fallback img { filter: none; transform: none; } .no-webgl .stage canvas { display: none; }
+.loadbar { position: absolute; z-index: 3; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); transform: translateX(-50%); display: flex; gap: 8px; font: 500 11px/1 var(--f-mono); letter-spacing: .16em; color: #cfe6ff; transition: opacity .6s ease; }
+.scene-ready .loadbar, .no-webgl .loadbar { opacity: 0; }
+.skip { position: absolute; z-index: 3; right: max(24px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); font: 500 12px/1 var(--f-mono); letter-spacing: .12em; color: #e8f2ff; text-decoration: none; padding: 9px 14px; border: 1px solid rgba(232,242,255,.4); border-radius: 999px; white-space: nowrap; opacity: var(--hint-o, 1); }
+.skip:hover { background: rgba(232,242,255,.12); }
+.poke { position: absolute; z-index: 2; left: 50%; top: calc(50% + 15vh); transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .16em; color: #cfe6ff; white-space: nowrap; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
+.settled .poke { opacity: calc(var(--hint-o, 1) * .85); } .poked .poke { opacity: 0 !important; }
+@media (max-aspect-ratio: 3/4) { .poke { top: calc(40% + 9vh); } }
+@media (max-width: 700px) { .skip { top: calc(env(safe-area-inset-top, 0px) + 66px); bottom: auto; } }
+.stage canvas { opacity: 0; transition: opacity 1.2s ease; } .stage canvas.ready { opacity: 1; }
+/* 文字：等开场停稳（两人睁眼、眨完眼）再出现；放左下，下面一层很淡的夜色，画面本身往下变暗，不用投影 */
+.scrim { position: absolute; inset: auto 0 0 0; height: 46%; background: linear-gradient(to top, rgba(4,6,18,.78), rgba(4,6,18,.35) 45%, rgba(4,6,18,0)); opacity: 0; transition: opacity 1.6s ease; pointer-events: none; }
+.brand { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 22px); left: max(24px, env(safe-area-inset-left, 0px)); opacity: 0; transition: opacity 1.6s ease .2s; }
+.brand img { height: 28px; width: auto; display: block; }
+.title { position: absolute; z-index: 2; left: max(24px, env(safe-area-inset-left, 0px)); right: max(24px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(40px, 9vh, 96px));
+  display: grid; gap: 14px; justify-items: start; max-width: 720px; opacity: 0; transform: translateY(14px); transition: opacity 1.6s ease, transform 1.6s cubic-bezier(.2,.7,.2,1); }
+.settled .brand { opacity: 1; } .settled .scrim { opacity: var(--scrim-o, 1); }
+.settled .title { opacity: var(--title-o, 1); transform: translateY(var(--title-y, 0px)); transition-duration: 1.6s, 1.6s; }
+.date { font: 500 12px/1 var(--f-mono); letter-spacing: .22em; text-transform: uppercase; color: #cfe6ff; }
+.title h1 { margin: 0; font-family: var(--f-title); font-weight: 400; font-size: clamp(64px, 11vw, 150px); line-height: .9; color: #ffffff; -webkit-text-stroke: .018em #ffffff; }
+.title .sub { margin: 0; font-size: clamp(17px, 1.9vw, 22px); line-height: 1.5; color: #ffffff; font-weight: 600; }
+.scroll-hint { position: absolute; z-index: 2; right: max(24px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); font: 500 11px var(--f-mono); letter-spacing: .22em; color: #cfe6ff; text-transform: uppercase; opacity: 0; transition: opacity 1.6s ease .6s; }
+.settled .scroll-hint { opacity: var(--hint-o, 1); }
+.cap { position: absolute; z-index: 2; left: max(24px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(40px, 9vh, 96px)); max-width: 460px; font-size: 16px; line-height: 1.7; color: #ffffff; opacity: 0; }
+a:focus-visible { outline: 2px solid var(--halo); outline-offset: 4px; border-radius: 2px; }
+/* 目录：正文开头 */
+.toc { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; font-size: 15px; border-top: 1px solid var(--ink); padding-top: 18px; }
+.toc a { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 12px; color: var(--ink); text-decoration: none; }
+.toc a::after { content: ""; grid-column: 2; grid-row: 1; border-bottom: 1px dotted var(--rule); transform: translateY(-4px); }
+.toc .n { font: 400 12px var(--f-mono); color: var(--ink-soft); }
+.toc .t { grid-column: 3; }
+.toc a:hover .t, .toc a:focus-visible .t { color: var(--accent); }
+
+/* ---------- 正文 ---------- */
+.body { padding-block: 96px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.col { max-width: 660px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.lede { margin: 0; font-size: clamp(22px, 3vw, 30px); line-height: 1.55; font-weight: 400; text-wrap: pretty; }
+.col p { margin: 0; font-size: 18px; line-height: 1.9; text-wrap: pretty; }
+.col p b { font-weight: 600; }
+.col a { color: var(--accent); text-underline-offset: 3px; }
+h2 { margin: 40px 0 0; font-size: clamp(24px, 3.2vw, 32px); font-weight: 600; line-height: 1.35; text-wrap: balance; scroll-margin-top: 24px; }
+h2 .k { display: block; font: 500 12px/1 var(--f-mono); letter-spacing: .18em; color: var(--ink-soft); margin-bottom: 14px; }
+.table-wrap { overflow-x: auto; margin-inline: -4px; }
+table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 14px 12px; border-bottom: 1px solid var(--rule); }
+th { font: 500 12px var(--f-mono); letter-spacing: .12em; color: var(--ink-soft); text-transform: uppercase; border-bottom-color: var(--ink); }
+td:first-child { white-space: nowrap; font-weight: 600; }
+td .step { font: 400 12px var(--f-mono); color: var(--ink-soft); margin-right: 8px; }
+.note { font-size: 14px !important; line-height: 1.7 !important; color: var(--ink-soft); }
+figure { margin: 24px 0 8px; display: grid; gap: 12px; }
+figure img { width: 100%; height: auto; display: block; }
+figure.wide, .showcase.wide { width: min(1080px, calc(100vw - 32px)); margin-left: calc(50% - min(540px, 50vw - 16px)); }
+figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
+.results .res-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.results li { display: grid; gap: 8px; font-size: 13px; color: var(--ink-soft); }
+.res-pair { position: relative; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; background: radial-gradient(ellipse 80% 60% at 50% 70%, #1c4fd1 0%, #0b1648 60%, #050812 100%); }
+.res-3d { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.res-sheet { position: absolute; left: 8px; top: 8px; width: 34%; height: auto; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255,255,255,.4); background: #fff; }
+@media (max-width: 760px) { .results .res-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 56%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; } .results li { scroll-snap-align: start; } }
+.step-card p, .step-card h3, td, figcaption, .quote p, .lede, .facts .l, .byline { text-wrap: pretty; }
+:lang(ko) { word-break: keep-all; } :lang(ja) { line-break: strict; } td { word-break: keep-all; }
+.byline { margin: 0 0 4px; font-size: 14px !important; line-height: 1.7 !important; color: var(--ink-soft); }
+.langs { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 24px); right: max(24px, env(safe-area-inset-right, 0px)); display: flex; gap: 4px; opacity: 0; transition: opacity 1.6s ease .2s; }
+.settled .langs { opacity: 1; }
+.langs a { font: 500 12px/1 var(--f-mono); letter-spacing: .08em; color: rgba(232,242,255,.6); text-decoration: none; padding: 7px 8px; border-radius: 999px; white-space: nowrap; }
+.langs a[aria-current="page"] { color: #0b1648; background: rgba(232,242,255,.92); }
+.langs a:hover { color: #fff; }
+.faq { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--ink); }
+.faq dt { font-size: 18px; font-weight: 600; padding: 20px 0 8px; }
+.faq dd { margin: 0; padding: 0 0 20px; font-size: 17px; line-height: 1.85; color: var(--ink); border-bottom: 1px solid var(--rule); text-wrap: pretty; }
+.showcase { display: grid; gap: 14px; }
+.sc-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.sc-tab { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font: 500 14px/1 var(--f-serif); cursor: pointer; white-space: nowrap; }
+.sc-tab img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: 50% 12%; background: #0b1648; }
+.sc-tab[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.sc-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 14px; }
+.sc-flow { display: grid; gap: 14px; align-content: start; }
+.sc-flow figure { margin: 0; display: grid; gap: 6px; }
+.sc-flow img { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: #fff; border-radius: 6px; }
+.sc-flow figcaption { font: 500 12px var(--f-mono); letter-spacing: .08em; color: var(--ink-soft); }
+.sc-stage { position: relative; min-height: 520px; border-radius: 8px; overflow: hidden; background: radial-gradient(ellipse 80% 60% at 50% 75%, #1c4fd1 0%, #0b1648 58%, #050812 100%); touch-action: pan-y; }
+.sc-stage canvas, .sc-poster { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-poster { object-fit: contain; transition: opacity .5s ease; filter: saturate(.9); }
+.sc-stage.live .sc-poster { opacity: 0; }
+.sc-stage canvas { transition: opacity .3s ease; } .sc-stage:not(.live) canvas { opacity: 0; }   /* 加载时只显示新角色的封面 */
+.sc-stage canvas { cursor: grab; } .sc-stage.dragging canvas { cursor: grabbing; }
+.sc-load, .sc-tip, .sc-fail { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .14em; color: #cfe6ff; white-space: nowrap; display: flex; gap: 8px; }
+.sc-load { bottom: 18px; opacity: 0; } .sc-stage.loading .sc-load { opacity: 1; }
+.sc-tip { bottom: 18px; opacity: 0; transition: opacity .6s ease; } .sc-stage.live .sc-tip { opacity: .75; }
+.sc-fail { top: 50%; opacity: 0; } .sc-stage.failed .sc-fail { opacity: 1; }
+.sc-motions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sc-motion { padding: 10px 18px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font: 500 14px/1 var(--f-serif); cursor: pointer; white-space: nowrap; }
+.sc-motion[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sc-tab:focus-visible, .sc-motion:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 760px) { .sc-body { display: contents; } .sc-flow { grid-template-columns: 1fr 1fr; order: 3; } .sc-stage { min-height: 460px; order: 1; } .sc-motions { order: 2; } .showcase .note { order: 4; } }   /* 手机：3D 在上，动作按钮紧跟着，参考和设定图放后面 */
+.notes { display: grid; gap: 22px; }
+.notes .notes-h { margin: 12px 0 0; font-size: 20px; font-weight: 600; line-height: 1.45; }
+.notes figure img { border-radius: 6px; }
+.notes-list { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; font-size: 17px; line-height: 1.8; }
+.notes code, .faq code { font-family: var(--f-mono); font-size: .88em; padding: 1px 5px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.quote { margin: 8px 0; padding: 4px 0 4px 24px; border-left: 2px solid var(--accent); display: grid; gap: 14px; }
+.quote p { margin: 0; font-size: clamp(20px, 2.4vw, 24px) !important; line-height: 1.75 !important; }
+.quote cite { font: 400 12px var(--f-mono); font-style: normal; letter-spacing: .14em; color: var(--ink-soft); }
+.myth { margin: 8px 0; padding: 0; border: 0; font-size: clamp(22px, 2.6vw, 26px); line-height: 1.6; }
+.myth span { display: block; font: 400 12px var(--f-mono); letter-spacing: .16em; color: var(--ink-soft); margin-top: 12px; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--ink); }
+.facts div { padding: 18px 16px 18px 0; border-bottom: 1px solid var(--rule); display: grid; gap: 6px; }
+.facts .v { font-family: var(--f-mono); font-size: 26px; font-variant-numeric: tabular-nums; }
+.facts .l { font-size: 14px; color: var(--ink-soft); line-height: 1.6; }
+.cta { justify-self: start; display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; background: var(--ink); color: var(--paper); text-decoration: none; font-size: 16px; border-radius: 999px; white-space: nowrap; }
+.cta:hover { background: var(--accent); }
+.foot { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--rule); font: 400 12px var(--f-mono); color: var(--ink-soft); letter-spacing: .08em; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 560px) { .facts { grid-template-columns: 1fr; } .col p { font-size: 17px; } }
+/* 四步：跟着镜头走的文字卡。桌面放左边竖向居中，手机放底部 */
+.steps { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.step-card { position: absolute; left: max(24px, env(safe-area-inset-left, 0px)); top: 50%; width: min(400px, 36vw); transform: translateY(calc(-50% + var(--y, 12px))); opacity: var(--o, 0); display: grid; gap: 12px; color: #fff; }
+.step-card .no { font: 500 12px/1 var(--f-mono); letter-spacing: .22em; color: #cfe6ff; }
+.step-card h3 { margin: 0; font-size: clamp(26px, 2.6vw, 34px); line-height: 1.3; font-weight: 600; }
+.step-card .say { margin: 0; font-size: 17px; line-height: 1.6; color: #e8f2ff; }
+.step-card .do { margin: 0; font-size: 15px; line-height: 1.75; color: #cfdcf2; }
+.side-scrim { position: absolute; inset: 0 auto 0 0; width: min(560px, 50vw); background: linear-gradient(to right, rgba(4,6,18,.62), rgba(4,6,18,.28) 60%, rgba(4,6,18,0)); opacity: var(--s, 0); pointer-events: none; z-index: 1; }
+.rail { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); display: flex; gap: 6px; opacity: var(--s, 0); }
+.rail span { font: 500 11px/1 var(--f-mono); letter-spacing: .12em; color: #cfe6ff; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(207,230,255,.28); white-space: nowrap; transition: background .4s ease, color .4s ease; }
+.rail span.on { background: rgba(232,242,255,.92); color: #0b1648; border-color: transparent; }
+@media (max-width: 700px), (max-aspect-ratio: 9/10) {
+  .step-card { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 72px); right: max(20px, env(safe-area-inset-right, 0px)); left: max(20px, env(safe-area-inset-left, 0px)); width: auto; transform: translateY(var(--y, 12px)); }
+  .side-scrim { inset: auto 0 0 0; width: auto; height: 58%; background: linear-gradient(to top, rgba(4,6,18,.8), rgba(4,6,18,.4) 55%, rgba(4,6,18,0)); }
+  .rail { gap: 4px; } .rail span { padding: 7px 9px; font-size: 10px; letter-spacing: .06em; }
+}
+
+/* 参考 Shopify Editions：左侧固定目录（罗马数字），大号步骤编号，正文以撕纸边接上 */
+.index { position: absolute; z-index: 3; left: max(24px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); display: grid; gap: 2px; opacity: var(--s, 0); font: 500 15px/1.15 var(--f-serif); color: rgba(232,242,255,.5); }
+.index .ttl { font-family: var(--f-title); font-size: 22px; color: #fff; margin-bottom: 10px; letter-spacing: .01em; }
+.index div { display: grid; grid-template-columns: 1fr 34px; gap: 18px; transition: color .4s ease; }
+.index div b { font: 400 12px/1.25 var(--f-title); text-align: right; letter-spacing: .04em; }
+.index div.on { color: #fff; }
+.step-card .rn { font-family: var(--f-title); font-weight: 400; font-size: clamp(84px, 9vw, 140px); line-height: .8; color: #fff; -webkit-text-stroke: .012em #fff; margin-bottom: 4px; }
+.step-card h3 { font-size: clamp(30px, 3.4vw, 46px); letter-spacing: .01em; }
+.fade-out { position: absolute; left: 0; right: 0; bottom: 0; height: 70vh; z-index: 4; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 0%, transparent), color-mix(in srgb, var(--paper) 18%, transparent) 35%, color-mix(in srgb, var(--paper) 70%, transparent) 70%, var(--paper)); }
+@media (min-width: 701px) and (min-aspect-ratio: 9/10) { .rail { display: none; } }
+@media (max-width: 700px), (max-aspect-ratio: 9/10) { .index { display: none; } .step-card .rn { font-size: 64px; } .step-card h3 { font-size: 28px; } }
+@media (prefers-reduced-motion: reduce) { .title, .scrim, .brand, .scroll-hint { transition: none; } }
+</style>
+
+<section class="hero" id="top" aria-label="Galatea">
+  <div class="stage">
+    <picture class="fallback"><source media="(max-aspect-ratio: 3/4)" srcset="assets/key-9x16.jpg"><img src="assets/key-16x9.jpg" alt="两张贴在一起的脸：左边是本色的角色，右边是发着光的同一个角色，两人都看着镜头，中间是一颗星"></picture>
+    <div class="loadbar" aria-hidden="true"><span>正在加载</span><b id="load-pct"></b></div>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="scrim"></div>
+    <a class="brand" href="https://www.echuu.live" aria-label="Echuu"><img src="assets/logo-white.png" alt="Echuu"></a>
+    <nav class="langs" aria-label="Language">{{LANGS}}</nav>
+    <div class="title" id="title">
+      <div class="date">2026.11.28 · Echuu</div>
+      <h1>Galatea</h1>
+      <p class="sub">让你心里的 TA，睁开眼睛。</p>
+    </div>
+    <div class="side-scrim" id="sscrim"></div>
+    <div class="steps" id="steps">
+      <section class="step-card" aria-label="第 1 步">
+        <span class="rn" aria-hidden="true">I</span><span class="no">01 / 04</span><h3>给个参考</h3>
+        <p class="say">用图片或文字，描绘你心中的 TA。</p>
+        <p class="do">上传最多 3 张参考图，写一句「蓝色短发、白色翅膀」，或者拍一张自拍。左边是你给的参考，右边是还没有形状的 TA。</p>
+      </section>
+      <section class="step-card" aria-label="第 2 步">
+        <span class="rn" aria-hidden="true">II</span><span class="no">02 / 04</span><h3>角色图像确认</h3>
+        <p class="say">看看，这是不是你想象的 TA。</p>
+        <p class="do">Galatea 先画出立绘和三视图，正面、侧面、背面都看得到。哪里不像就直接说，比如「头发再短一点」，改到你满意为止。</p>
+      </section>
+      <section class="step-card" aria-label="第 3 步">
+        <span class="rn" aria-hidden="true">III</span><span class="no">03 / 04</span><h3>试试动作</h3>
+        <p class="say">TA 从光里走出来，和 TA 打个招呼吧。</p>
+        <p class="do">你确认后，Galatea 开始建模、绑定骨骼、做表情。这一步要一点时间，可以先离开，进度会保存。做好的 TA 会眨眼、说话、挥手。</p>
+      </section>
+      <section class="step-card" aria-label="第 4 步">
+        <span class="rn" aria-hidden="true">IV</span><span class="no">04 / 04</span><h3>开始使用</h3>
+        <p class="say">给 TA 一个名字，开始新的故事。</p>
+        <p class="do">配上声音，直接带进 Echuu 的直播间开播；也可以下载 VRM 文件，带去别处。</p>
+      </section>
+    </div>
+    <nav class="index" id="index" aria-hidden="true"><span class="ttl">Galatea</span><div>给个参考<b>I</b></div><div>角色图像确认<b>II</b></div><div>试试动作<b>III</b></div><div>开始使用<b>IV</b></div></nav>
+    <div class="rail" id="rail" aria-hidden="true"><span>1 参考</span><span>2 确认</span><span>3 动作</span><span>4 使用</span></div>
+    <p class="poke" id="poke">点一下中间的星星</p>
+    <a class="skip" href="#intro">跳到正文 ↓</a>
+  </div>
+  <div class="fade-out" aria-hidden="true"></div>
+</section>
+
+<main class="body">
+  <div class="col">
+    <p class="byline">作者：Shadow（Galatea 算法工程师）、Cory（设计概念与 UX）</p>
+    <ol class="toc" aria-label="目录">
+      <li><a href="#intro"><span class="n">(1)</span><span class="t">介绍</span></a></li>
+      <li><a href="#flow"><span class="n">(2)</span><span class="t">四步</span></a></li>
+      <li><a href="#cases"><span class="n">(3)</span><span class="t">会动的 TA</span></a></li>
+      <li><a href="#shard"><span class="n">(4)</span><span class="t">星碎</span></a></li>
+      <li><a href="#faq"><span class="n">(5)</span><span class="t">常见问题</span></a></li>
+      <li><a href="#start"><span class="n">(6)</span><span class="t">怎么开始</span></a></li>
+    </ol>
+
+    <p class="lede" id="intro">今天我们推出 Galatea。给它一张图、一句话，或者一张自拍，它会先画出 TA 的设定图。你确认之后，它再把 TA 做成一个会眨眼、说话、挥手的 3D 角色，直接带进 Echuu 的直播间。</p>
+
+    <figure class="wide">
+      <img src="assets/gen/carve.jpg" alt="一尊银色与玻璃的少女雕像，头和肩已经打磨光亮，胸口以下还是没有凿开的晶体" loading="lazy">
+    </figure>
+
+    <p>这个名字来自一个古希腊神话。雕刻家皮格马利翁用象牙刻了一位少女，刻得太好，他爱上了她。爱神被打动，让雕像有了体温。后来的人叫她 Galatea。</p>
+
+    <p>很多人心里也有这样一个角色：草稿本上画过几次的人，故事里写过的名字，一张拍得不太清楚的自拍。TA 一直在那里，只是还没有形状。Galatea 做的事，就是把 TA 刻出来，再让 TA 睁开眼睛。</p>
+
+    <figure>
+      <img src="assets/gen/wake.jpg" alt="银色雕像的脸，眼睛刚刚睁开，是唯一不是金属的部分" loading="lazy">
+    </figure>
+
+    <h2 id="flow"><span class="k">(2)</span>四步</h2>
+    <p>和开场里看到的一样，一共四步。只有第 3 步需要等，你可以先离开页面，进度会自动保存。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>步骤</th><th>你做什么</th><th>Galatea 做什么</th></tr></thead>
+        <tbody>
+          <tr><td><span class="step">1</span>给个参考</td><td>上传图片、写一句描述，或者拍一张自拍</td><td>理解你想要的样子</td></tr>
+          <tr><td><span class="step">2</span>角色图像确认</td><td>看立绘和三视图，满意就确认，不满意就说哪里要改</td><td>画图，按你的话修改</td></tr>
+          <tr><td><span class="step">3</span>试试动作</td><td>等 TA 做好，然后打个招呼</td><td>建模、绑定骨骼、做表情和动作</td></tr>
+          <tr><td><span class="step">4</span>开始使用</td><td>起名字、配声音</td><td>带进直播间，或者导出 VRM</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="cases"><span class="k">(3)</span>会动的 TA</h2>
+    <p>下面是内测里做出来的真实角色。每个都按「你给的参考 → 确认的设定图 → 3D 角色」排开，3D 角色可以拖动转身，也可以换几个动作看看。</p>
+    <section class="showcase wide" id="showcase" aria-label="会动的 TA" data-model-base="assets/models/">
+      <div class="sc-tabs" role="tablist" aria-label="选择角色">
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-catgirl" data-ref="assets/results/auto-catgirl-ref.jpg" data-sheet="assets/results/auto-catgirl-sheet.jpg" data-poster="assets/results/auto-catgirl-3d.webp"><img src="assets/results/auto-catgirl-3d.webp" alt="" loading="lazy"><span>猫耳学生</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-sleepy" data-ref="assets/results/auto-sleepy-ref.jpg" data-sheet="assets/results/auto-sleepy-sheet.jpg" data-poster="assets/results/auto-sleepy-3d.webp"><img src="assets/results/auto-sleepy-3d.webp" alt="" loading="lazy"><span>卫衣少年</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-wizard" data-ref="assets/results/auto-wizard-ref.jpg" data-sheet="assets/results/auto-wizard-sheet.jpg" data-poster="assets/results/auto-wizard-3d.webp"><img src="assets/results/auto-wizard-3d.webp" alt="" loading="lazy"><span>星袍法师</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-toon" data-ref="assets/results/auto-toon-ref.jpg" data-sheet="assets/results/auto-toon-sheet.jpg" data-poster="assets/results/auto-toon-3d.webp"><img src="assets/results/auto-toon-3d.webp" alt="" loading="lazy"><span>美式卡通</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="bv-nailv" data-ref="assets/results/bv-nailv-ref.jpg" data-sheet="assets/results/bv-nailv-sheet.jpg" data-poster="assets/results/bv-nailv-3d.webp"><img src="assets/results/bv-nailv-3d.webp" alt="" loading="lazy"><span>花冠和长裙</span></button>
+      </div>
+      <div class="sc-body">
+        <div class="sc-flow">
+          <figure><img class="sc-ref" src="assets/results/auto-catgirl-ref.jpg" alt=""><figcaption>你给的参考</figcaption></figure>
+          <figure><img class="sc-sheet" src="assets/results/auto-catgirl-sheet.jpg" alt=""><figcaption>确认的设定图</figcaption></figure>
+        </div>
+        <div class="sc-stage">
+          <img class="sc-poster" src="assets/results/auto-catgirl-3d.webp" alt="">
+          <canvas class="sc-canvas" aria-label="可以拖动旋转的 3D 角色"></canvas>
+          <div class="sc-load"><span>正在下载 3D 模型</span><b class="sc-pct"></b></div>
+          <p class="sc-tip">拖动可以转身</p>
+          <p class="sc-fail">模型没有加载出来，换一个试试</p>
+        </div>
+      </div>
+      <div class="sc-motions" role="group" aria-label="动作">
+        <button class="sc-motion" type="button" data-motion="idle" aria-pressed="true">待机</button>
+        <button class="sc-motion" type="button" data-motion="wave" aria-pressed="false">挥手</button>
+        <button class="sc-motion" type="button" data-motion="talk" aria-pressed="false">说话</button>
+        <button class="sc-motion" type="button" data-motion="sing" aria-pressed="false">唱歌</button>
+        <button class="sc-motion" type="button" data-motion="dance" aria-pressed="false">跳舞</button>
+      </div>
+      <p class="note">模型都由 Galatea 在内测中生成，动作来自 Echuu 的动作库。每个模型约 12 MB，滚到这里才开始下载。</p>
+    </section>
+
+    <figure class="wide">
+      <img src="assets/key-4x5.jpg" alt="Galatea 官宣图：两张脸贴在一起，左边是本色的角色，右边发着光" loading="lazy">
+      <figcaption>官宣图里是同一个角色的两面：左边是 TA 被画出来以后的样子，右边是还没有形状时的那道光。</figcaption>
+    </figure>
+
+    <h2 id="shard"><span class="k">(4)</span>星碎</h2>
+    <p>开场里两只手之间的那颗星，叫星碎。这个名字，和 Galatea 整套视觉的气质，都来自 yeule 的《电子脉络》：</p>
+
+    <blockquote class="quote">
+      <p>而当你流泪的时候，<br>众人也与你一起流泪。<br>仿佛我们是从同一颗星碎上剪下来的，<br>尘埃。</p>
+      <cite>yeule《电子脉络》</cite>
+    </blockquote>
+
+    <p>我们喜欢这里面的意思：你和你心里的 TA，本来就是同一种东西。所以 Galatea 里的光是蓝色的、碎的、有一点过曝，像一颗星裂开时的样子。</p>
+
+    <figure class="wide">
+      <img src="assets/gen/shard.jpg" alt="两只手从画面两边伸向彼此，一只是真实的手，一只是银色雕像的手，中间悬着一颗裂开的水晶星" loading="lazy">
+    </figure>
+
+    <h2 id="faq"><span class="k">(5)</span>常见问题</h2>
+    <dl class="faq">
+      <dt>要等多久？</dt>
+      <dd>画设定图比较快。你确认之后的建模、绑定骨骼和做表情要更久，通常是几十分钟。页面上会显示预计剩余时间，你可以先离开，好了再回来。</dd>
+      <dt>要花多少？</dt>
+      <dd>生成一个角色需要 3,500 星碎。开始生成时先冻结这些星碎，角色交付成功才扣除；没有成功，全部退回。星碎可以在 Galatea 里充值。内测前 300 位激活的用户，每人获赠 3,800 星碎。</dd>
+      <dt>参考图有什么要求？</dt>
+      <dd>PNG 或 JPG，每张不超过 10 MB，最多 3 张，正面全身效果最好。也可以只写一句描述，或者拍一张自拍。请使用你有权使用的图片。</dd>
+      <dt>自拍会被上传吗？</dt>
+      <dd>只有在你点「生成立绘」时才会发送到生成服务。在那之前，照片只留在你自己的页面上。</dd>
+      <dt>不满意能改吗？</dt>
+      <dd>设定图可以一直改，直到你确认。确认之后才开始建模。</dd>
+      <dt>做好的角色能拿去别处用吗？</dt>
+      <dd>角色保存在你的账户里。你可以在 Echuu 里直接开播，也可以下载 VRM 文件，在支持 VRM 的软件里使用。</dd>
+    </dl>
+
+    <h2 id="start"><span class="k">(6)</span>怎么开始</h2>
+    <p>Galatea 正在 Echuu 内测中，分批开放。登录 Echuu，在首页选「创建主播」进入。你也可以用邀请链接把朋友带进来。</p>
+    <a class="cta" href="https://www.echuu.live/galatea">打开 Galatea</a>
+
+    <div class="foot"><span>© 2026 Echuu</span><span>Galatea · 内测</span></div>
+  </div>
+</main>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/",
+  "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.4.0/lib/three-vrm.module.min.js",
+  "@pixiv/three-vrm-animation": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-animation@3.4.0/lib/three-vrm-animation.module.min.js"
+} }
+</script>
+<script type="module" src="galatea-vrm.js?v=17"></script>
+<script type="module" src="showcase.js?v=18"></script>
+<script>
+(() => {
+  // 滚动：整段开场是一卷影片，进度交给渲染器（推进星星 → 相遇 → 四步），文字卡跟着进度出现
+  const hero = document.querySelector('.hero'), hint = document.getElementById('hint');
+  const cards = [...document.querySelectorAll('.step-card')], rail = [...document.querySelectorAll('#rail span')], idx = [...document.querySelectorAll('#index div')], idxBox = document.getElementById('index');
+  const sscrim = document.getElementById('sscrim'), railBox = document.getElementById('rail');
+  const STEPS = [[.34, .48], [.50, .63], [.66, .80], [.84, 1.01]];
+  const root = document.documentElement;
+  const clamp = (x) => Math.min(1, Math.max(0, x)), ease = (x) => x * x * (3 - 2 * x);
+  let raf = 0;
+  const update = () => {
+    raf = 0;
+    const p = clamp(window.scrollY / Math.max(1, hero.offsetHeight - window.innerHeight));
+    if (p > 0.02) root.classList.add('settled');
+    window.__galateaFilm && window.__galateaFilm(p);
+    root.style.setProperty('--title-o', String(1 - clamp(p / 0.06)));
+    root.style.setProperty('--title-y', (-24 * clamp(p / 0.06)) + 'px');
+    root.style.setProperty('--hint-o', String(1 - clamp(p / 0.03)));
+    let any = 0;
+    cards.forEach((c, i) => {
+      const [a, b] = STEPS[i];
+      const o = ease(clamp((p - a) / 0.025)) * (1 - ease(clamp((p - b + 0.02) / 0.02)));
+      const y = 14 * (1 - ease(clamp((p - a) / 0.025))) - 10 * ease(clamp((p - b + 0.02) / 0.02));
+      c.style.setProperty('--o', o.toFixed(3)); c.style.setProperty('--y', y.toFixed(1) + 'px');
+      c.setAttribute('aria-hidden', o < 0.5 ? 'true' : 'false');
+      const on = p >= a - 0.015 && p < (STEPS[i + 1] ? STEPS[i + 1][0] - 0.015 : 2);
+      rail[i].classList.toggle('on', on); idx[i].classList.toggle('on', on);
+      any = Math.max(any, o);
+    });
+    const band = ease(clamp((p - 0.32) / 0.02)) * (1 - ease(clamp((p - 0.985) / 0.015)));
+    sscrim.style.setProperty('--s', Math.max(any * .95, 0).toFixed(3)); railBox.style.setProperty('--s', band.toFixed(3)); idxBox.style.setProperty('--s', band.toFixed(3));
+    root.style.setProperty('--scrim-o', String(1 - clamp(p / 0.06)));
+  };
+  window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
+  window.addEventListener('resize', update);
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('settled');
+  update();
+})();
+</script>

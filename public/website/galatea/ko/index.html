@@ -143,6 +143,11 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .sc-motion[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .sc-tab:focus-visible, .sc-motion:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 760px) { .sc-body { display: contents; } .sc-flow { grid-template-columns: 1fr 1fr; order: 3; } .sc-stage { min-height: 460px; order: 1; } .sc-motions { order: 2; } .showcase .note { order: 4; } }   /* 手机：3D 在上，动作按钮紧跟着，参考和设定图放后面 */
+.notes { display: grid; gap: 22px; }
+.notes .notes-h { margin: 12px 0 0; font-size: 20px; font-weight: 600; line-height: 1.45; }
+.notes figure img { border-radius: 6px; }
+.notes-list { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; font-size: 17px; line-height: 1.8; }
+.notes code, .faq code { font-family: var(--f-mono); font-size: .88em; padding: 1px 5px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .quote { margin: 8px 0; padding: 4px 0 4px 24px; border-left: 2px solid var(--accent); display: grid; gap: 14px; }
 .quote p { margin: 0; font-size: clamp(20px, 2.4vw, 24px) !important; line-height: 1.75 !important; }
 .quote cite { font: 400 12px var(--f-mono); font-style: normal; letter-spacing: .14em; color: var(--ink-soft); }
@@ -276,7 +281,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 
     <h2 id="cases"><span class="k">(3)</span>움직이는 그 아이</h2>
     <p>베타에서 실제로 만들어진 캐릭터들입니다. 각각 ‘당신의 참고 → 확인한 설정화 → 3D 캐릭터’ 순서로 놓았습니다. 3D 캐릭터는 드래그해서 돌릴 수 있고, 동작도 바꿔 볼 수 있습니다.</p>
-    <section class="showcase wide" id="showcase" aria-label="움직이는 그 아이">
+    <section class="showcase wide" id="showcase" aria-label="움직이는 그 아이" data-model-base="assets/models/">
       <div class="sc-tabs" role="tablist" aria-label="캐릭터 선택">
         <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-catgirl" data-ref="assets/results/auto-catgirl-ref.jpg" data-sheet="assets/results/auto-catgirl-sheet.jpg" data-poster="assets/results/auto-catgirl-3d.webp"><img src="assets/results/auto-catgirl-3d.webp" alt="" loading="lazy"><span>고양이 귀 학생</span></button>
         <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-sleepy" data-ref="assets/results/auto-sleepy-ref.jpg" data-sheet="assets/results/auto-sleepy-sheet.jpg" data-poster="assets/results/auto-sleepy-3d.webp"><img src="assets/results/auto-sleepy-3d.webp" alt="" loading="lazy"><span>후드티 소년</span></button>
