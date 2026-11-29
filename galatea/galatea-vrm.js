@@ -9,7 +9,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
   'use strict';
   const canvas = document.getElementById('scene');
   const ASSET = 'assets/web/';
-  const BUST = '?v=17';   // 换了遮罩就改版本号，避免浏览器拿旧缓存配新坐标
+  const BUST = '?v=19';   // 换了遮罩就改版本号，避免浏览器拿旧缓存配新坐标
   const P = { dof: 1.24, bloomThr: 0.79, bloomAmt: 1.5, eyeKeep: 0.75, exposure: 0, sat: 1.2, toe: 0.03, sAmt: 0.09, shoulder: 0.06,
     white: 0.975, shTintB: 0.04, hiTintB: 0.018, blue: 0.33, p1: 0.38, p2: 0.54, p3: 0.91,
     c: ['#040612', '#0b1648', '#61adff', '#92bcf0', '#e8f2ff'], vig: 0.24, grain: 1.32, oe: 0.3 };
@@ -637,13 +637,15 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       blurIn(live.G4, live.G4b, Math.max(.5, s1 / 4)); blurIn(live.G16, live.G16b, Math.max(.5, s2 / 16));
       return [live.G4.texture, live.G16.texture];
     }
+    const EYE_LINE_L = .58;   // 横屏眼睛所在高度（星星也在这条线上）
     function framing(W, H) {   // 设计空间 → 画面：竖屏用封面构图，横屏用横版构图
       const zL = Lc.z, tL = Lc.t, zR = Rc.z, tR = Rc.t;
       const em = [(zL[0] * EYES[0][0] - zL[1] * EYES[0][1] + tL[0] + zR[0] * EYES[1][0] - zR[1] * EYES[1][1] + tR[0]) / 2,
         (zL[0] * EYES[0][1] + zL[1] * EYES[0][0] + tL[1] + zR[0] * EYES[1][1] + zR[1] * EYES[1][0] + tR[1]) / 2];
       // 竖屏也按两只眼睛居中取景：眼距随屏宽走，眼睛放在上 40%，下面留给标题
       if (W / H < 0.75) { const F = W / 1450; return { F, OX: W / 2 - em[0] * F, OY: H * .40 - em[1] * F }; }
-      const F = W / 1300; return { F, OX: W / 2 - em[0] * F, OY: H * .52 - em[1] * F };
+      // 横屏：镜头抬高一点——眼睛放在 58% 高度、稍微拉远，头顶不顶到画面上沿
+      const F = W / 1450; return { F, OX: W / 2 - em[0] * F, OY: H * EYE_LINE_L - em[1] * F };
     }
     const cmulC = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
     const cinv = (a) => { const d = a[0] * a[0] + a[1] * a[1]; return [a[0] / d, -a[1] / d]; };
@@ -888,14 +890,14 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       if (!E.active) {
         // 主视觉；滚动开始后镜头往星星里推，最后一下白
         const dive = ease((p - FILM.dive0) / (FILM.cross - FILM.dive0));
-        const scx = W / 2 + .012 * m * Math.sin(w2 * t + .6), scy = (W / H < 0.75 ? H * .40 : H / 2) + .018 * m * Math.sin(2 * w2 * t + 1.3);
+        const scx = W / 2 + .012 * m * Math.sin(w2 * t + .6), scy = (W / H < 0.75 ? H * .40 : H * EYE_LINE_L) + .018 * m * Math.sin(2 * w2 * t + 1.3);
         const Z = 1 + 2.4 * dive * dive;
         function head(c, eye, sgn, rot) {
           let z = [c.z[0] * F, c.z[1] * F], tt = [c.t[0] * F + fr.OX, c.t[1] * F + fr.OY];
           const piv = [z[0] * eye[0] - z[1] * eye[1] + tt[0], z[0] * eye[1] + z[1] * eye[0] + tt[1]];
           const ang = rot * tl.lean * Math.PI / 180, rz = [Math.cos(ang), Math.sin(ang)];
           z = cmulC(z, rz); const dd = cmulC([tt[0] - piv[0], tt[1] - piv[1]], rz); tt = [piv[0] + dd[0] + sgn * 70 * F * tl.lean, piv[1] + dd[1] + 18 * F * tl.lean];
-          const zb = tl.push * (1 + .004 * Math.sin(2 * Math.PI * t / 3.3 + 1)), C = [W / 2, H / 2];
+          const zb = tl.push * (1 + .004 * Math.sin(2 * Math.PI * t / 3.3 + 1)), C = [W / 2, W / H < 0.75 ? H * .40 : H * EYE_LINE_L];   // 慢推以眼睛那条线为中心
           const sh = [camNoise(t, 1) * 1.6 * F, camNoise(t, 2) * 1.6 * F];
           tt = [(tt[0] - C[0]) * zb + C[0] + sh[0], (tt[1] - C[1]) * zb + C[1] + sh[1]];
           return { z: [z[0] * zb * Z, z[1] * zb * Z], t: [(tt[0] - scx) * Z + scx, (tt[1] - scy) * Z + scy] };

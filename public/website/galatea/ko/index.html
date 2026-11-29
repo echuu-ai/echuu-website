@@ -53,7 +53,7 @@ body { background: var(--paper); color: var(--ink); font-family: var(--f-serif);
 .scene-ready .loadbar, .no-webgl .loadbar { opacity: 0; }
 .skip { position: absolute; z-index: 3; right: max(24px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); font: 500 12px/1 var(--f-mono); letter-spacing: .12em; color: #e8f2ff; text-decoration: none; padding: 9px 14px; border: 1px solid rgba(232,242,255,.4); border-radius: 999px; white-space: nowrap; opacity: var(--hint-o, 1); }
 .skip:hover { background: rgba(232,242,255,.12); }
-.poke { position: absolute; z-index: 2; left: 50%; top: calc(50% + 15vh); transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .16em; color: #cfe6ff; white-space: nowrap; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
+.poke { position: absolute; z-index: 2; left: 50%; top: calc(58% + 13vh); transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .16em; color: #cfe6ff; white-space: nowrap; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
 .settled .poke { opacity: calc(var(--hint-o, 1) * .85); } .poked .poke { opacity: 0 !important; }
 @media (max-aspect-ratio: 3/4) { .poke { top: calc(40% + 9vh); } }
 @media (max-width: 700px) { .skip { top: calc(env(safe-area-inset-top, 0px) + 66px); bottom: auto; } }
@@ -363,7 +363,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
   "@pixiv/three-vrm-animation": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-animation@3.4.0/lib/three-vrm-animation.module.min.js"
 } }
 </script>
-<script type="module" src="galatea-vrm.js?v=17"></script>
+<script type="module" src="galatea-vrm.js?v=19"></script>
 <script type="module" src="showcase.js?v=18"></script>
 <script>
 (() => {
