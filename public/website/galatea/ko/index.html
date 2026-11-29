@@ -44,11 +44,19 @@
 body { background: var(--paper); color: var(--ink); font-family: var(--f-serif); margin: 0; }
 
 /* ---------- 开场：网页实时渲染，铺满窗口 ---------- */
-.hero { position: relative; height: 860vh; background: var(--night); color: #f2f6ff; }
+.hero { position: relative; height: 640vh; background: var(--night); color: #f2f6ff; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--night); }
-.stage canvas, .stage .fallback { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.stage .fallback { object-fit: cover; opacity: 0; }
-.no-webgl .stage .fallback { opacity: 1; } .no-webgl .stage canvas { display: none; }
+.stage canvas, .stage .fallback, .stage .fallback img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage .fallback img { object-fit: cover; filter: blur(14px) brightness(.8); transform: scale(1.04); }   /* 模型下载完之前先给官宣静帧，不让开头黑屏 */
+.no-webgl .stage .fallback img { filter: none; transform: none; } .no-webgl .stage canvas { display: none; }
+.loadbar { position: absolute; z-index: 3; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); transform: translateX(-50%); display: flex; gap: 8px; font: 500 11px/1 var(--f-mono); letter-spacing: .16em; color: #cfe6ff; transition: opacity .6s ease; }
+.scene-ready .loadbar, .no-webgl .loadbar { opacity: 0; }
+.skip { position: absolute; z-index: 3; right: max(24px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); font: 500 12px/1 var(--f-mono); letter-spacing: .12em; color: #e8f2ff; text-decoration: none; padding: 9px 14px; border: 1px solid rgba(232,242,255,.4); border-radius: 999px; white-space: nowrap; opacity: var(--hint-o, 1); }
+.skip:hover { background: rgba(232,242,255,.12); }
+.poke { position: absolute; z-index: 2; left: 50%; top: calc(50% + 15vh); transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .16em; color: #cfe6ff; white-space: nowrap; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
+.settled .poke { opacity: calc(var(--hint-o, 1) * .85); } .poked .poke { opacity: 0 !important; }
+@media (max-aspect-ratio: 3/4) { .poke { top: calc(40% + 9vh); } }
+@media (max-width: 700px) { .skip { top: calc(env(safe-area-inset-top, 0px) + 66px); bottom: auto; } }
 .stage canvas { opacity: 0; transition: opacity 1.2s ease; } .stage canvas.ready { opacity: 1; }
 /* 文字：等开场停稳（两人睁眼、眨完眼）再出现；放左下，下面一层很淡的夜色，画面本身往下变暗，不用投影 */
 .scrim { position: absolute; inset: auto 0 0 0; height: 46%; background: linear-gradient(to top, rgba(4,6,18,.78), rgba(4,6,18,.35) 45%, rgba(4,6,18,0)); opacity: 0; transition: opacity 1.6s ease; pointer-events: none; }
@@ -91,7 +99,7 @@ td .step { font: 400 12px var(--f-mono); color: var(--ink-soft); margin-right: 8
 .note { font-size: 14px !important; line-height: 1.7 !important; color: var(--ink-soft); }
 figure { margin: 24px 0 8px; display: grid; gap: 12px; }
 figure img { width: 100%; height: auto; display: block; }
-figure.wide { width: min(1080px, calc(100vw - 32px)); margin-left: calc(50% - min(540px, 50vw - 16px)); }
+figure.wide, .showcase.wide { width: min(1080px, calc(100vw - 32px)); margin-left: calc(50% - min(540px, 50vw - 16px)); }
 figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .results .res-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .results li { display: grid; gap: 8px; font-size: 13px; color: var(--ink-soft); }
@@ -107,6 +115,33 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .langs a { font: 500 12px/1 var(--f-mono); letter-spacing: .08em; color: rgba(232,242,255,.6); text-decoration: none; padding: 7px 8px; border-radius: 999px; white-space: nowrap; }
 .langs a[aria-current="page"] { color: #0b1648; background: rgba(232,242,255,.92); }
 .langs a:hover { color: #fff; }
+.faq { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--ink); }
+.faq dt { font-size: 18px; font-weight: 600; padding: 20px 0 8px; }
+.faq dd { margin: 0; padding: 0 0 20px; font-size: 17px; line-height: 1.85; color: var(--ink); border-bottom: 1px solid var(--rule); text-wrap: pretty; }
+.showcase { display: grid; gap: 14px; }
+.sc-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.sc-tab { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font: 500 14px/1 var(--f-serif); cursor: pointer; white-space: nowrap; }
+.sc-tab img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: 50% 12%; background: #0b1648; }
+.sc-tab[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.sc-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 14px; }
+.sc-flow { display: grid; gap: 14px; align-content: start; }
+.sc-flow figure { margin: 0; display: grid; gap: 6px; }
+.sc-flow img { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: #fff; border-radius: 6px; }
+.sc-flow figcaption { font: 500 12px var(--f-mono); letter-spacing: .08em; color: var(--ink-soft); }
+.sc-stage { position: relative; min-height: 520px; border-radius: 8px; overflow: hidden; background: radial-gradient(ellipse 80% 60% at 50% 75%, #1c4fd1 0%, #0b1648 58%, #050812 100%); touch-action: pan-y; }
+.sc-stage canvas, .sc-poster { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-poster { object-fit: contain; transition: opacity .5s ease; filter: saturate(.9); }
+.sc-stage.live .sc-poster { opacity: 0; }
+.sc-stage canvas { cursor: grab; } .sc-stage.dragging canvas { cursor: grabbing; }
+.sc-load, .sc-tip, .sc-fail { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .14em; color: #cfe6ff; white-space: nowrap; display: flex; gap: 8px; }
+.sc-load { bottom: 18px; opacity: 0; } .sc-stage.loading .sc-load { opacity: 1; }
+.sc-tip { bottom: 18px; opacity: 0; transition: opacity .6s ease; } .sc-stage.live .sc-tip { opacity: .75; }
+.sc-fail { top: 50%; opacity: 0; } .sc-stage.failed .sc-fail { opacity: 1; }
+.sc-motions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sc-motion { padding: 10px 18px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font: 500 14px/1 var(--f-serif); cursor: pointer; white-space: nowrap; }
+.sc-motion[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sc-tab:focus-visible, .sc-motion:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 760px) { .sc-body { display: contents; } .sc-flow { grid-template-columns: 1fr 1fr; order: 3; } .sc-stage { min-height: 460px; order: 1; } .sc-motions { order: 2; } .showcase .note { order: 4; } }   /* 手机：3D 在上，动作按钮紧跟着，参考和设定图放后面 */
 .quote { margin: 8px 0; padding: 4px 0 4px 24px; border-left: 2px solid var(--accent); display: grid; gap: 14px; }
 .quote p { margin: 0; font-size: clamp(20px, 2.4vw, 24px) !important; line-height: 1.75 !important; }
 .quote cite { font: 400 12px var(--f-mono); font-style: normal; letter-spacing: .14em; color: var(--ink-soft); }
@@ -156,7 +191,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 
 <section class="hero" id="top" aria-label="Galatea">
   <div class="stage">
-    <img class="fallback" src="assets/key-16x9.jpg" alt="맞닿은 두 얼굴. 왼쪽은 본래 색의 캐릭터, 오른쪽은 빛나는 같은 캐릭터. 둘 다 카메라를 보고 있고, 사이에 별이 하나 있다">
+    <picture class="fallback"><source media="(max-aspect-ratio: 3/4)" srcset="assets/key-9x16.jpg"><img src="assets/key-16x9.jpg" alt="맞닿은 두 얼굴. 왼쪽은 본래 색의 캐릭터, 오른쪽은 빛나는 같은 캐릭터. 둘 다 카메라를 보고 있고, 사이에 별이 하나 있다"></picture>
+    <div class="loadbar" aria-hidden="true"><span>불러오는 중</span><b id="load-pct"></b></div>
     <canvas id="scene" aria-hidden="true"></canvas>
     <div class="scrim"></div>
     <a class="brand" href="https://www.echuu.live" aria-label="Echuu"><img src="assets/logo-white.png" alt="Echuu"></a>
@@ -191,7 +227,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
     </div>
     <nav class="index" id="index" aria-hidden="true"><span class="ttl">Galatea</span><div>참고를 보여주기<b>I</b></div><div>캐릭터 이미지 확인<b>II</b></div><div>움직여 보기<b>III</b></div><div>사용 시작<b>IV</b></div></nav>
     <div class="rail" id="rail" aria-hidden="true"><span>1 참고</span><span>2 확인</span><span>3 움직임</span><span>4 사용</span></div>
-    <div class="scroll-hint" id="hint">스크롤</div>
+    <p class="poke" id="poke">가운데 별을 눌러 보세요</p>
+    <a class="skip" href="/website/galatea/ko/#intro">본문으로 ↓</a>
   </div>
   <div class="fade-out" aria-hidden="true"></div>
 </section>
@@ -202,8 +239,10 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
     <ol class="toc" aria-label="목차">
       <li><a href="/website/galatea/ko/#intro"><span class="n">(1)</span><span class="t">소개</span></a></li>
       <li><a href="/website/galatea/ko/#flow"><span class="n">(2)</span><span class="t">네 단계</span></a></li>
-      <li><a href="/website/galatea/ko/#shard"><span class="n">(3)</span><span class="t">별 조각</span></a></li>
-      <li><a href="/website/galatea/ko/#start"><span class="n">(4)</span><span class="t">시작하기</span></a></li>
+      <li><a href="/website/galatea/ko/#cases"><span class="n">(3)</span><span class="t">움직이는 그 아이</span></a></li>
+      <li><a href="/website/galatea/ko/#shard"><span class="n">(4)</span><span class="t">별 조각</span></a></li>
+      <li><a href="/website/galatea/ko/#faq"><span class="n">(5)</span><span class="t">자주 묻는 질문</span></a></li>
+      <li><a href="/website/galatea/ko/#start"><span class="n">(6)</span><span class="t">시작하기</span></a></li>
     </ol>
 
     <p class="lede" id="intro">오늘 Galatea를 공개합니다. 이미지, 한 문장, 또는 셀카를 주면 먼저 캐릭터 설정화를 그립니다. 확인하면 눈을 깜빡이고 말하고 손을 흔드는 3D 캐릭터로 만들어, 바로 Echuu 방송실로 데려갈 수 있습니다.</p>
@@ -220,16 +259,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
       <img src="assets/gen/wake.jpg" alt="막 눈을 뜬 은빛 조각상의 얼굴. 금속이 아닌 곳은 그 눈뿐이다" loading="lazy">
     </figure>
 
-    <p><b>이미지 한 장이면 충분합니다.</b>참고 이미지는 최대 3장, 정면 전신이 가장 좋습니다. ‘파란 단발, 하얀 날개’처럼 한 문장만 써도 됩니다. 떠오르지 않으면 ‘함께 상상하기’를 눌러 화풍·성격·분위기에서 출발점을 고르세요.</p>
-
-    <p><b>모델보다 그림을 먼저.</b>Galatea는 먼저 전신 일러스트와 삼면도를 그립니다. 다른 부분은 ‘머리를 조금 더 짧게’처럼 바로 말하면 마음에 들 때까지 고칩니다. 모델 작업은 당신이 확인한 뒤에야 시작됩니다.</p>
-
-    <p><b>그 아이는 움직입니다.</b>완성된 캐릭터는 눈을 깜빡이고, 말하고, 고개를 돌리고, 손을 흔들고, 노래도 합니다. 드래그해서 한 바퀴 돌려 뒷모습도 볼 수 있습니다.</p>
-
-    <p><b>그 아이는 당신의 것입니다.</b>캐릭터는 당신의 계정에 저장됩니다. 이름과 목소리를 붙여 바로 방송하거나, VRM 파일을 내려받아 다른 소프트웨어에서 쓸 수 있습니다.</p>
-
     <h2 id="flow"><span class="k">(2)</span>네 단계</h2>
-    <p>처음에 본 것처럼 모두 네 단계입니다. 3단계는 시간이 조금 걸리니 페이지를 떠나도 됩니다. 진행 상황은 자동으로 저장됩니다.</p>
+    <p>처음에 본 것처럼 모두 네 단계입니다. 기다려야 하는 건 3단계뿐이고, 페이지를 떠나도 진행 상황은 자동으로 저장됩니다.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>단계</th><th>당신이 하는 일</th><th>Galatea가 하는 일</th></tr></thead>
@@ -241,25 +272,46 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
         </tbody>
       </table>
     </div>
-    <p class="note">셀카는 ‘설정화 생성’을 누를 때만 생성 서비스로 전송되며, 그 전에는 당신의 페이지에만 남습니다. 사용 권한이 있는 참고 이미지를 사용해 주세요.</p>
 
+    <h2 id="cases"><span class="k">(3)</span>움직이는 그 아이</h2>
+    <p>베타에서 실제로 만들어진 캐릭터들입니다. 각각 ‘당신의 참고 → 확인한 설정화 → 3D 캐릭터’ 순서로 놓았습니다. 3D 캐릭터는 드래그해서 돌릴 수 있고, 동작도 바꿔 볼 수 있습니다.</p>
+    <section class="showcase wide" id="showcase" aria-label="움직이는 그 아이">
+      <div class="sc-tabs" role="tablist" aria-label="캐릭터 선택">
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-catgirl" data-ref="assets/results/auto-catgirl-ref.jpg" data-sheet="assets/results/auto-catgirl-sheet.jpg" data-poster="assets/results/auto-catgirl-3d.webp"><img src="assets/results/auto-catgirl-3d.webp" alt="" loading="lazy"><span>고양이 귀 학생</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-sleepy" data-ref="assets/results/auto-sleepy-ref.jpg" data-sheet="assets/results/auto-sleepy-sheet.jpg" data-poster="assets/results/auto-sleepy-3d.webp"><img src="assets/results/auto-sleepy-3d.webp" alt="" loading="lazy"><span>후드티 소년</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-wizard" data-ref="assets/results/auto-wizard-ref.jpg" data-sheet="assets/results/auto-wizard-sheet.jpg" data-poster="assets/results/auto-wizard-3d.webp"><img src="assets/results/auto-wizard-3d.webp" alt="" loading="lazy"><span>별 로브 마법사</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-toon" data-ref="assets/results/auto-toon-ref.jpg" data-sheet="assets/results/auto-toon-sheet.jpg" data-poster="assets/results/auto-toon-3d.webp"><img src="assets/results/auto-toon-3d.webp" alt="" loading="lazy"><span>미국 카툰</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="bv-nailv" data-ref="assets/results/bv-nailv-ref.jpg" data-sheet="assets/results/bv-nailv-sheet.jpg" data-poster="assets/results/bv-nailv-3d.webp"><img src="assets/results/bv-nailv-3d.webp" alt="" loading="lazy"><span>꽃관과 긴 드레스</span></button>
+      </div>
+      <div class="sc-body">
+        <div class="sc-flow">
+          <figure><img class="sc-ref" src="assets/results/auto-catgirl-ref.jpg" alt=""><figcaption>당신의 참고</figcaption></figure>
+          <figure><img class="sc-sheet" src="assets/results/auto-catgirl-sheet.jpg" alt=""><figcaption>확인한 설정화</figcaption></figure>
+        </div>
+        <div class="sc-stage">
+          <img class="sc-poster" src="assets/results/auto-catgirl-3d.webp" alt="">
+          <canvas class="sc-canvas" aria-label="드래그해서 돌릴 수 있는 3D 캐릭터"></canvas>
+          <div class="sc-load"><span>3D 모델 내려받는 중</span><b class="sc-pct"></b></div>
+          <p class="sc-tip">드래그해서 돌리기</p>
+          <p class="sc-fail">모델을 불러오지 못했습니다. 다른 캐릭터를 눌러 보세요</p>
+        </div>
+      </div>
+      <div class="sc-motions" role="group" aria-label="동작">
+        <button class="sc-motion" type="button" data-motion="idle" aria-pressed="true">대기</button>
+        <button class="sc-motion" type="button" data-motion="wave" aria-pressed="false">손 흔들기</button>
+        <button class="sc-motion" type="button" data-motion="talk" aria-pressed="false">말하기</button>
+        <button class="sc-motion" type="button" data-motion="sing" aria-pressed="false">노래</button>
+        <button class="sc-motion" type="button" data-motion="dance" aria-pressed="false">춤</button>
+      </div>
+      <p class="note">모델은 모두 베타에서 Galatea가 생성했고, 동작은 Echuu 동작 라이브러리에서 가져왔습니다. 모델마다 약 12MB이며, 여기까지 스크롤했을 때만 내려받습니다.</p>
+    </section>
 
-    <figure class="wide results">
-      <ul class="res-row">
-        <li><div class="res-pair"><img class="res-3d" src="assets/results/bv-nailv-3d.webp" alt="꽃관과 긴 드레스: 완성된 3D 캐릭터" loading="lazy"><img class="res-sheet" src="assets/results/bv-nailv-sheet.jpg" alt="꽃관과 긴 드레스: 확인을 마친 설정화" loading="lazy"></div><span>꽃관과 긴 드레스</span></li>
-        <li><div class="res-pair"><img class="res-3d" src="assets/results/auto-catgirl-3d.webp" alt="고양이 귀 학생: 완성된 3D 캐릭터" loading="lazy"><img class="res-sheet" src="assets/results/auto-catgirl-sheet.jpg" alt="고양이 귀 학생: 확인을 마친 설정화" loading="lazy"></div><span>고양이 귀 학생</span></li>
-        <li><div class="res-pair"><img class="res-3d" src="assets/results/auto-sleepy-3d.webp" alt="후드티 소년: 완성된 3D 캐릭터" loading="lazy"><img class="res-sheet" src="assets/results/auto-sleepy-sheet.jpg" alt="후드티 소년: 확인을 마친 설정화" loading="lazy"></div><span>후드티 소년</span></li>
-        <li><div class="res-pair"><img class="res-3d" src="assets/results/auto-wizard-3d.webp" alt="별 로브 마법사: 완성된 3D 캐릭터" loading="lazy"><img class="res-sheet" src="assets/results/auto-wizard-sheet.jpg" alt="별 로브 마법사: 확인을 마친 설정화" loading="lazy"></div><span>별 로브 마법사</span></li>
-        <li><div class="res-pair"><img class="res-3d" src="assets/results/auto-toon-3d.webp" alt="미국 카툰: 완성된 3D 캐릭터" loading="lazy"><img class="res-sheet" src="assets/results/auto-toon-sheet.jpg" alt="미국 카툰: 확인을 마친 설정화" loading="lazy"></div><span>미국 카툰</span></li>
-      </ul>
-      <figcaption>베타에서 나온 실제 결과입니다. 각 카드 왼쪽 위는 확인을 마친 설정화, 큰 이미지는 Galatea가 만든 3D 캐릭터(대기 자세)입니다. 애니메이션풍부터 로브 마법사, 미국 카툰까지 소화합니다.</figcaption>
-    </figure>
     <figure class="wide">
       <img src="assets/key-4x5.jpg" alt="Galatea 공개 이미지: 맞닿은 두 얼굴, 왼쪽은 본래 색, 오른쪽은 빛난다" loading="lazy">
       <figcaption>공개 이미지는 한 캐릭터의 두 얼굴입니다. 왼쪽은 그려진 뒤의 모습, 오른쪽은 아직 형태가 없던 때의 빛입니다.</figcaption>
     </figure>
 
-    <h2 id="shard"><span class="k">(3)</span>별 조각</h2>
+    <h2 id="shard"><span class="k">(4)</span>별 조각</h2>
     <p>처음에 두 손 사이에 있던 별을 ‘별 조각’이라고 부릅니다. 이 이름과 Galatea 전체의 분위기는 yeule의 《电子脉络》에서 왔습니다. 우리가 곁에 두는 중국어 번역 그대로 인용합니다.</p>
 
     <blockquote class="quote" lang="zh-CN">
@@ -273,14 +325,24 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
       <img src="assets/gen/shard.jpg" alt="양쪽에서 서로를 향해 뻗은 두 손. 하나는 진짜 손, 하나는 은빛 조각상의 손. 그 사이에 금이 간 수정 별이 떠 있다" loading="lazy">
     </figure>
 
-    <p>별 조각은 Galatea에서 캐릭터를 만들 때 쓰는 포인트이기도 합니다. 생성을 시작하면 필요한 만큼 먼저 묶어 두고, 캐릭터가 성공적으로 전달되었을 때만 차감합니다. 실패하면 전액 돌려드립니다.</p>
-    <div class="facts">
-      <div><span class="v">3,500</span><span class="l">캐릭터 하나 생성에 필요한 별 조각</span></div>
-      <div><span class="v">3,800</span><span class="l">베타에서 먼저 활성화한 300명에게 드리는 별 조각</span></div>
-    </div>
+    <h2 id="faq"><span class="k">(5)</span>자주 묻는 질문</h2>
+    <dl class="faq">
+      <dt>얼마나 걸리나요?</dt>
+      <dd>설정화는 비교적 빠릅니다. 확인 후 모델링, 뼈대 설정, 표정 작업은 더 오래 걸려 보통 수십 분입니다. 남은 시간 예상이 표시되니 잠시 떠났다가 돌아와도 됩니다.</dd>
+      <dt>비용은 얼마인가요?</dt>
+      <dd>캐릭터 하나에 별 조각 3,500개가 필요합니다. 생성을 시작할 때 묶어 두고, 캐릭터가 성공적으로 전달되었을 때만 차감합니다. 실패하면 전액 돌려드립니다. 별 조각은 Galatea에서 충전할 수 있습니다. 베타에서 먼저 활성화한 300명에게는 별 조각 3,800개를 드립니다.</dd>
+      <dt>참고 이미지 조건은?</dt>
+      <dd>PNG 또는 JPG, 장당 10MB 이하, 최대 3장이며 정면 전신이 가장 좋습니다. 설명 한 줄이나 셀카만으로도 됩니다. 사용 권한이 있는 이미지를 사용해 주세요.</dd>
+      <dt>셀카가 업로드되나요?</dt>
+      <dd>‘설정화 생성’을 누를 때만 생성 서비스로 전송됩니다. 그 전까지 사진은 당신의 페이지에만 남습니다.</dd>
+      <dt>마음에 안 들면 고칠 수 있나요?</dt>
+      <dd>설정화는 확인할 때까지 계속 고칠 수 있습니다. 모델링은 그 뒤에 시작됩니다.</dd>
+      <dt>완성된 캐릭터를 다른 곳에서도 쓸 수 있나요?</dt>
+      <dd>캐릭터는 당신의 계정에 저장됩니다. Echuu에서 바로 방송하거나, VRM 파일을 내려받아 VRM을 지원하는 소프트웨어에서 쓸 수 있습니다.</dd>
+    </dl>
 
-    <h2 id="start"><span class="k">(4)</span>시작하기</h2>
-    <p>Galatea는 Echuu 베타에서 순차적으로 열리고 있습니다. Echuu에 로그인한 뒤 홈에서 ‘Create Streamer’를 선택하세요. 초대 링크로 친구를 데려올 수도 있습니다.</p>
+    <h2 id="start"><span class="k">(6)</span>시작하기</h2>
+    <p>Galatea는 Echuu 베타에서 순차적으로 열리고 있습니다. Echuu에 로그인한 뒤 홈에서 ‘스트리머 만들기’를 선택하세요. 초대 링크로 친구를 데려올 수도 있습니다.</p>
     <a class="cta" href="https://www.echuu.live/galatea">Galatea 열기</a>
 
     <div class="foot"><span>© 2026 Echuu</span><span>Galatea · 베타</span></div>
@@ -295,7 +357,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
   "@pixiv/three-vrm-animation": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-animation@3.4.0/lib/three-vrm-animation.module.min.js"
 } }
 </script>
-<script type="module" src="galatea-vrm.js?v=12"></script>
+<script type="module" src="galatea-vrm.js?v=17"></script>
+<script type="module" src="showcase.js?v=13"></script>
 <script>
 (() => {
   // 滚动：整段开场是一卷影片，进度交给渲染器（推进星星 → 相遇 → 四步），文字卡跟着进度出现

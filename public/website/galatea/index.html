@@ -44,11 +44,19 @@
 body { background: var(--paper); color: var(--ink); font-family: var(--f-serif); margin: 0; }
 
 /* ---------- 开场：网页实时渲染，铺满窗口 ---------- */
-.hero { position: relative; height: 860vh; background: var(--night); color: #f2f6ff; }
+.hero { position: relative; height: 640vh; background: var(--night); color: #f2f6ff; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--night); }
-.stage canvas, .stage .fallback { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.stage .fallback { object-fit: cover; opacity: 0; }
-.no-webgl .stage .fallback { opacity: 1; } .no-webgl .stage canvas { display: none; }
+.stage canvas, .stage .fallback, .stage .fallback img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage .fallback img { object-fit: cover; filter: blur(14px) brightness(.8); transform: scale(1.04); }   /* 模型下载完之前先给官宣静帧，不让开头黑屏 */
+.no-webgl .stage .fallback img { filter: none; transform: none; } .no-webgl .stage canvas { display: none; }
+.loadbar { position: absolute; z-index: 3; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); transform: translateX(-50%); display: flex; gap: 8px; font: 500 11px/1 var(--f-mono); letter-spacing: .16em; color: #cfe6ff; transition: opacity .6s ease; }
+.scene-ready .loadbar, .no-webgl .loadbar { opacity: 0; }
+.skip { position: absolute; z-index: 3; right: max(24px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); font: 500 12px/1 var(--f-mono); letter-spacing: .12em; color: #e8f2ff; text-decoration: none; padding: 9px 14px; border: 1px solid rgba(232,242,255,.4); border-radius: 999px; white-space: nowrap; opacity: var(--hint-o, 1); }
+.skip:hover { background: rgba(232,242,255,.12); }
+.poke { position: absolute; z-index: 2; left: 50%; top: calc(50% + 15vh); transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .16em; color: #cfe6ff; white-space: nowrap; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
+.settled .poke { opacity: calc(var(--hint-o, 1) * .85); } .poked .poke { opacity: 0 !important; }
+@media (max-aspect-ratio: 3/4) { .poke { top: calc(40% + 9vh); } }
+@media (max-width: 700px) { .skip { top: calc(env(safe-area-inset-top, 0px) + 66px); bottom: auto; } }
 .stage canvas { opacity: 0; transition: opacity 1.2s ease; } .stage canvas.ready { opacity: 1; }
 /* 文字：等开场停稳（两人睁眼、眨完眼）再出现；放左下，下面一层很淡的夜色，画面本身往下变暗，不用投影 */
 .scrim { position: absolute; inset: auto 0 0 0; height: 46%; background: linear-gradient(to top, rgba(4,6,18,.78), rgba(4,6,18,.35) 45%, rgba(4,6,18,0)); opacity: 0; transition: opacity 1.6s ease; pointer-events: none; }
@@ -91,7 +99,7 @@ td .step { font: 400 12px var(--f-mono); color: var(--ink-soft); margin-right: 8
 .note { font-size: 14px !important; line-height: 1.7 !important; color: var(--ink-soft); }
 figure { margin: 24px 0 8px; display: grid; gap: 12px; }
 figure img { width: 100%; height: auto; display: block; }
-figure.wide { width: min(1080px, calc(100vw - 32px)); margin-left: calc(50% - min(540px, 50vw - 16px)); }
+figure.wide, .showcase.wide { width: min(1080px, calc(100vw - 32px)); margin-left: calc(50% - min(540px, 50vw - 16px)); }
 figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .results .res-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .results li { display: grid; gap: 8px; font-size: 13px; color: var(--ink-soft); }
@@ -107,6 +115,33 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .langs a { font: 500 12px/1 var(--f-mono); letter-spacing: .08em; color: rgba(232,242,255,.6); text-decoration: none; padding: 7px 8px; border-radius: 999px; white-space: nowrap; }
 .langs a[aria-current="page"] { color: #0b1648; background: rgba(232,242,255,.92); }
 .langs a:hover { color: #fff; }
+.faq { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--ink); }
+.faq dt { font-size: 18px; font-weight: 600; padding: 20px 0 8px; }
+.faq dd { margin: 0; padding: 0 0 20px; font-size: 17px; line-height: 1.85; color: var(--ink); border-bottom: 1px solid var(--rule); text-wrap: pretty; }
+.showcase { display: grid; gap: 14px; }
+.sc-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.sc-tab { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font: 500 14px/1 var(--f-serif); cursor: pointer; white-space: nowrap; }
+.sc-tab img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: 50% 12%; background: #0b1648; }
+.sc-tab[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.sc-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 14px; }
+.sc-flow { display: grid; gap: 14px; align-content: start; }
+.sc-flow figure { margin: 0; display: grid; gap: 6px; }
+.sc-flow img { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: #fff; border-radius: 6px; }
+.sc-flow figcaption { font: 500 12px var(--f-mono); letter-spacing: .08em; color: var(--ink-soft); }
+.sc-stage { position: relative; min-height: 520px; border-radius: 8px; overflow: hidden; background: radial-gradient(ellipse 80% 60% at 50% 75%, #1c4fd1 0%, #0b1648 58%, #050812 100%); touch-action: pan-y; }
+.sc-stage canvas, .sc-poster { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-poster { object-fit: contain; transition: opacity .5s ease; filter: saturate(.9); }
+.sc-stage.live .sc-poster { opacity: 0; }
+.sc-stage canvas { cursor: grab; } .sc-stage.dragging canvas { cursor: grabbing; }
+.sc-load, .sc-tip, .sc-fail { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .14em; color: #cfe6ff; white-space: nowrap; display: flex; gap: 8px; }
+.sc-load { bottom: 18px; opacity: 0; } .sc-stage.loading .sc-load { opacity: 1; }
+.sc-tip { bottom: 18px; opacity: 0; transition: opacity .6s ease; } .sc-stage.live .sc-tip { opacity: .75; }
+.sc-fail { top: 50%; opacity: 0; } .sc-stage.failed .sc-fail { opacity: 1; }
+.sc-motions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sc-motion { padding: 10px 18px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font: 500 14px/1 var(--f-serif); cursor: pointer; white-space: nowrap; }
+.sc-motion[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sc-tab:focus-visible, .sc-motion:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 760px) { .sc-body { display: contents; } .sc-flow { grid-template-columns: 1fr 1fr; order: 3; } .sc-stage { min-height: 460px; order: 1; } .sc-motions { order: 2; } .showcase .note { order: 4; } }   /* 手机：3D 在上，动作按钮紧跟着，参考和设定图放后面 */
 .quote { margin: 8px 0; padding: 4px 0 4px 24px; border-left: 2px solid var(--accent); display: grid; gap: 14px; }
 .quote p { margin: 0; font-size: clamp(20px, 2.4vw, 24px) !important; line-height: 1.75 !important; }
 .quote cite { font: 400 12px var(--f-mono); font-style: normal; letter-spacing: .14em; color: var(--ink-soft); }
@@ -154,7 +189,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 
 <section class="hero" id="top" aria-label="Galatea">
   <div class="stage">
-    <img class="fallback" src="assets/key-16x9.jpg" alt="两张贴在一起的脸：左边是本色的角色，右边是发着光的同一个角色，两人都看着镜头，中间是一颗星">
+    <picture class="fallback"><source media="(max-aspect-ratio: 3/4)" srcset="assets/key-9x16.jpg"><img src="assets/key-16x9.jpg" alt="两张贴在一起的脸：左边是本色的角色，右边是发着光的同一个角色，两人都看着镜头，中间是一颗星"></picture>
+    <div class="loadbar" aria-hidden="true"><span>正在加载</span><b id="load-pct"></b></div>
     <canvas id="scene" aria-hidden="true"></canvas>
     <div class="scrim"></div>
     <a class="brand" href="https://www.echuu.live" aria-label="Echuu"><img src="assets/logo-white.png" alt="Echuu"></a>
@@ -189,7 +225,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
     </div>
     <nav class="index" id="index" aria-hidden="true"><span class="ttl">Galatea</span><div>给个参考<b>I</b></div><div>角色图像确认<b>II</b></div><div>试试动作<b>III</b></div><div>开始使用<b>IV</b></div></nav>
     <div class="rail" id="rail" aria-hidden="true"><span>1 参考</span><span>2 确认</span><span>3 动作</span><span>4 使用</span></div>
-    <div class="scroll-hint" id="hint">向下滚动</div>
+    <p class="poke" id="poke">点一下中间的星星</p>
+    <a class="skip" href="/website/galatea/#intro">跳到正文 ↓</a>
   </div>
   <div class="fade-out" aria-hidden="true"></div>
 </section>
@@ -200,8 +237,10 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
     <ol class="toc" aria-label="目录">
       <li><a href="/website/galatea/#intro"><span class="n">(1)</span><span class="t">介绍</span></a></li>
       <li><a href="/website/galatea/#flow"><span class="n">(2)</span><span class="t">四步</span></a></li>
-      <li><a href="/website/galatea/#shard"><span class="n">(3)</span><span class="t">星碎</span></a></li>
-      <li><a href="/website/galatea/#start"><span class="n">(4)</span><span class="t">怎么开始</span></a></li>
+      <li><a href="/website/galatea/#cases"><span class="n">(3)</span><span class="t">会动的 TA</span></a></li>
+      <li><a href="/website/galatea/#shard"><span class="n">(4)</span><span class="t">星碎</span></a></li>
+      <li><a href="/website/galatea/#faq"><span class="n">(5)</span><span class="t">常见问题</span></a></li>
+      <li><a href="/website/galatea/#start"><span class="n">(6)</span><span class="t">怎么开始</span></a></li>
     </ol>
 
     <p class="lede" id="intro">今天我们推出 Galatea。给它一张图、一句话，或者一张自拍，它会先画出 TA 的设定图。你确认之后，它再把 TA 做成一个会眨眼、说话、挥手的 3D 角色，直接带进 Echuu 的直播间。</p>
@@ -218,16 +257,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
       <img src="assets/gen/wake.jpg" alt="银色雕像的脸，眼睛刚刚睁开，是唯一不是金属的部分" loading="lazy">
     </figure>
 
-    <p><b>一张图就够。</b>最多上传 3 张参考图，正面全身最好。也可以只写一句话，比如「蓝色短发，白色翅膀」。没有想法的话，点「帮我想一个」，从画风、性格和氛围里挑一个起点。</p>
-
-    <p><b>先看图，再建模。</b>Galatea 会先画出立绘和三视图。哪里不像，就直接告诉它，比如「头发再短一点」，改到你满意为止。只有你确认了，它才开始做模型。</p>
-
-    <p><b>TA 会动。</b>做好的角色会眨眼、说话、转头、挥手，也会唱歌。可以拖着 TA 转一圈看背面。</p>
-
-    <p><b>TA 属于你。</b>角色保存在你的账户里。你可以给 TA 起名字、配上声音直接开播，也可以下载 VRM 文件，带到别的软件里用。</p>
-
     <h2 id="flow"><span class="k">(2)</span>四步</h2>
-    <p>和开场里看到的一样，一共四步。第 3 步要等一会儿，你可以先离开页面，进度会自动保存。</p>
+    <p>和开场里看到的一样，一共四步。只有第 3 步需要等，你可以先离开页面，进度会自动保存。</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>步骤</th><th>你做什么</th><th>Galatea 做什么</th></tr></thead>
@@ -239,25 +270,46 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
         </tbody>
       </table>
     </div>
-    <p class="note">自拍只在你点「生成立绘」时才会发送到生成服务，在那之前只留在你自己的页面上。请使用你有权使用的参考图。</p>
 
+    <h2 id="cases"><span class="k">(3)</span>会动的 TA</h2>
+    <p>下面是内测里做出来的真实角色。每个都按「你给的参考 → 确认的设定图 → 3D 角色」排开，3D 角色可以拖动转身，也可以换几个动作看看。</p>
+    <section class="showcase wide" id="showcase" aria-label="会动的 TA">
+      <div class="sc-tabs" role="tablist" aria-label="选择角色">
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-catgirl" data-ref="assets/results/auto-catgirl-ref.jpg" data-sheet="assets/results/auto-catgirl-sheet.jpg" data-poster="assets/results/auto-catgirl-3d.webp"><img src="assets/results/auto-catgirl-3d.webp" alt="" loading="lazy"><span>猫耳学生</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-sleepy" data-ref="assets/results/auto-sleepy-ref.jpg" data-sheet="assets/results/auto-sleepy-sheet.jpg" data-poster="assets/results/auto-sleepy-3d.webp"><img src="assets/results/auto-sleepy-3d.webp" alt="" loading="lazy"><span>卫衣少年</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-wizard" data-ref="assets/results/auto-wizard-ref.jpg" data-sheet="assets/results/auto-wizard-sheet.jpg" data-poster="assets/results/auto-wizard-3d.webp"><img src="assets/results/auto-wizard-3d.webp" alt="" loading="lazy"><span>星袍法师</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-toon" data-ref="assets/results/auto-toon-ref.jpg" data-sheet="assets/results/auto-toon-sheet.jpg" data-poster="assets/results/auto-toon-3d.webp"><img src="assets/results/auto-toon-3d.webp" alt="" loading="lazy"><span>美式卡通</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="bv-nailv" data-ref="assets/results/bv-nailv-ref.jpg" data-sheet="assets/results/bv-nailv-sheet.jpg" data-poster="assets/results/bv-nailv-3d.webp"><img src="assets/results/bv-nailv-3d.webp" alt="" loading="lazy"><span>花冠和长裙</span></button>
+      </div>
+      <div class="sc-body">
+        <div class="sc-flow">
+          <figure><img class="sc-ref" src="assets/results/auto-catgirl-ref.jpg" alt=""><figcaption>你给的参考</figcaption></figure>
+          <figure><img class="sc-sheet" src="assets/results/auto-catgirl-sheet.jpg" alt=""><figcaption>确认的设定图</figcaption></figure>
+        </div>
+        <div class="sc-stage">
+          <img class="sc-poster" src="assets/results/auto-catgirl-3d.webp" alt="">
+          <canvas class="sc-canvas" aria-label="可以拖动旋转的 3D 角色"></canvas>
+          <div class="sc-load"><span>正在下载 3D 模型</span><b class="sc-pct"></b></div>
+          <p class="sc-tip">拖动可以转身</p>
+          <p class="sc-fail">模型没有加载出来，换一个试试</p>
+        </div>
+      </div>
+      <div class="sc-motions" role="group" aria-label="动作">
+        <button class="sc-motion" type="button" data-motion="idle" aria-pressed="true">待机</button>
+        <button class="sc-motion" type="button" data-motion="wave" aria-pressed="false">挥手</button>
+        <button class="sc-motion" type="button" data-motion="talk" aria-pressed="false">说话</button>
+        <button class="sc-motion" type="button" data-motion="sing" aria-pressed="false">唱歌</button>
+        <button class="sc-motion" type="button" data-motion="dance" aria-pressed="false">跳舞</button>
+      </div>
+      <p class="note">模型都由 Galatea 在内测中生成，动作来自 Echuu 的动作库。每个模型约 12 MB，滚到这里才开始下载。</p>
+    </section>
 
-    <figure class="wide results">
-      <ul class="res-row">
-        <li><div class="res-pair"><img class="res-3d" src="assets/results/bv-nailv-3d.webp" alt="花冠和长裙：做好的 3D 角色" loading="lazy"><img class="res-sheet" src="assets/results/bv-nailv-sheet.jpg" alt="花冠和长裙：确认过的设定图" loading="lazy"></div><span>花冠和长裙</span></li>
-        <li><div class="res-pair"><img class="res-3d" src="assets/results/auto-catgirl-3d.webp" alt="猫耳学生：做好的 3D 角色" loading="lazy"><img class="res-sheet" src="assets/results/auto-catgirl-sheet.jpg" alt="猫耳学生：确认过的设定图" loading="lazy"></div><span>猫耳学生</span></li>
-        <li><div class="res-pair"><img class="res-3d" src="assets/results/auto-sleepy-3d.webp" alt="卫衣少年：做好的 3D 角色" loading="lazy"><img class="res-sheet" src="assets/results/auto-sleepy-sheet.jpg" alt="卫衣少年：确认过的设定图" loading="lazy"></div><span>卫衣少年</span></li>
-        <li><div class="res-pair"><img class="res-3d" src="assets/results/auto-wizard-3d.webp" alt="星袍法师：做好的 3D 角色" loading="lazy"><img class="res-sheet" src="assets/results/auto-wizard-sheet.jpg" alt="星袍法师：确认过的设定图" loading="lazy"></div><span>星袍法师</span></li>
-        <li><div class="res-pair"><img class="res-3d" src="assets/results/auto-toon-3d.webp" alt="美式卡通：做好的 3D 角色" loading="lazy"><img class="res-sheet" src="assets/results/auto-toon-sheet.jpg" alt="美式卡通：确认过的设定图" loading="lazy"></div><span>美式卡通</span></li>
-      </ul>
-      <figcaption>内测里的真实结果。每张卡片左上角是确认过的设定图，大图是 Galatea 做出来的 3D 角色，摆着待机动作。从二次元、长袍法师到美式卡通，画风都能接。</figcaption>
-    </figure>
     <figure class="wide">
       <img src="assets/key-4x5.jpg" alt="Galatea 官宣图：两张脸贴在一起，左边是本色的角色，右边发着光" loading="lazy">
       <figcaption>官宣图里是同一个角色的两面：左边是 TA 被画出来以后的样子，右边是还没有形状时的那道光。</figcaption>
     </figure>
 
-    <h2 id="shard"><span class="k">(3)</span>星碎</h2>
+    <h2 id="shard"><span class="k">(4)</span>星碎</h2>
     <p>开场里两只手之间的那颗星，叫星碎。这个名字，和 Galatea 整套视觉的气质，都来自 yeule 的《电子脉络》：</p>
 
     <blockquote class="quote">
@@ -271,14 +323,24 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
       <img src="assets/gen/shard.jpg" alt="两只手从画面两边伸向彼此，一只是真实的手，一只是银色雕像的手，中间悬着一颗裂开的水晶星" loading="lazy">
     </figure>
 
-    <p>星碎也是 Galatea 里用来生成角色的点数。开始生成时，系统先冻结所需的星碎；角色交付成功才扣除，没有成功就全部退回。</p>
-    <div class="facts">
-      <div><span class="v">3,500</span><span class="l">生成一个角色需要的星碎</span></div>
-      <div><span class="v">3,800</span><span class="l">内测前 300 位激活用户获赠的星碎</span></div>
-    </div>
+    <h2 id="faq"><span class="k">(5)</span>常见问题</h2>
+    <dl class="faq">
+      <dt>要等多久？</dt>
+      <dd>画设定图比较快。你确认之后的建模、绑定骨骼和做表情要更久，通常是几十分钟。页面上会显示预计剩余时间，你可以先离开，好了再回来。</dd>
+      <dt>要花多少？</dt>
+      <dd>生成一个角色需要 3,500 星碎。开始生成时先冻结这些星碎，角色交付成功才扣除；没有成功，全部退回。星碎可以在 Galatea 里充值。内测前 300 位激活的用户，每人获赠 3,800 星碎。</dd>
+      <dt>参考图有什么要求？</dt>
+      <dd>PNG 或 JPG，每张不超过 10 MB，最多 3 张，正面全身效果最好。也可以只写一句描述，或者拍一张自拍。请使用你有权使用的图片。</dd>
+      <dt>自拍会被上传吗？</dt>
+      <dd>只有在你点「生成立绘」时才会发送到生成服务。在那之前，照片只留在你自己的页面上。</dd>
+      <dt>不满意能改吗？</dt>
+      <dd>设定图可以一直改，直到你确认。确认之后才开始建模。</dd>
+      <dt>做好的角色能拿去别处用吗？</dt>
+      <dd>角色保存在你的账户里。你可以在 Echuu 里直接开播，也可以下载 VRM 文件，在支持 VRM 的软件里使用。</dd>
+    </dl>
 
-    <h2 id="start"><span class="k">(4)</span>怎么开始</h2>
-    <p>Galatea 正在 Echuu 内测中，分批开放。登录 Echuu，在首页选「Create Streamer」进入。你也可以用邀请链接把朋友带进来。</p>
+    <h2 id="start"><span class="k">(6)</span>怎么开始</h2>
+    <p>Galatea 正在 Echuu 内测中，分批开放。登录 Echuu，在首页选「创建主播」进入。你也可以用邀请链接把朋友带进来。</p>
     <a class="cta" href="https://www.echuu.live/galatea">打开 Galatea</a>
 
     <div class="foot"><span>© 2026 Echuu</span><span>Galatea · 内测</span></div>
@@ -293,7 +355,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
   "@pixiv/three-vrm-animation": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-animation@3.4.0/lib/three-vrm-animation.module.min.js"
 } }
 </script>
-<script type="module" src="galatea-vrm.js?v=12"></script>
+<script type="module" src="galatea-vrm.js?v=17"></script>
+<script type="module" src="showcase.js?v=13"></script>
 <script>
 (() => {
   // 滚动：整段开场是一卷影片，进度交给渲染器（推进星星 → 相遇 → 四步），文字卡跟着进度出现

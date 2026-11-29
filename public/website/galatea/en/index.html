@@ -44,11 +44,19 @@
 body { background: var(--paper); color: var(--ink); font-family: var(--f-serif); margin: 0; }
 
 /* ---------- 开场：网页实时渲染，铺满窗口 ---------- */
-.hero { position: relative; height: 860vh; background: var(--night); color: #f2f6ff; }
+.hero { position: relative; height: 640vh; background: var(--night); color: #f2f6ff; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--night); }
-.stage canvas, .stage .fallback { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.stage .fallback { object-fit: cover; opacity: 0; }
-.no-webgl .stage .fallback { opacity: 1; } .no-webgl .stage canvas { display: none; }
+.stage canvas, .stage .fallback, .stage .fallback img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage .fallback img { object-fit: cover; filter: blur(14px) brightness(.8); transform: scale(1.04); }   /* 模型下载完之前先给官宣静帧，不让开头黑屏 */
+.no-webgl .stage .fallback img { filter: none; transform: none; } .no-webgl .stage canvas { display: none; }
+.loadbar { position: absolute; z-index: 3; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); transform: translateX(-50%); display: flex; gap: 8px; font: 500 11px/1 var(--f-mono); letter-spacing: .16em; color: #cfe6ff; transition: opacity .6s ease; }
+.scene-ready .loadbar, .no-webgl .loadbar { opacity: 0; }
+.skip { position: absolute; z-index: 3; right: max(24px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); font: 500 12px/1 var(--f-mono); letter-spacing: .12em; color: #e8f2ff; text-decoration: none; padding: 9px 14px; border: 1px solid rgba(232,242,255,.4); border-radius: 999px; white-space: nowrap; opacity: var(--hint-o, 1); }
+.skip:hover { background: rgba(232,242,255,.12); }
+.poke { position: absolute; z-index: 2; left: 50%; top: calc(50% + 15vh); transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .16em; color: #cfe6ff; white-space: nowrap; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
+.settled .poke { opacity: calc(var(--hint-o, 1) * .85); } .poked .poke { opacity: 0 !important; }
+@media (max-aspect-ratio: 3/4) { .poke { top: calc(40% + 9vh); } }
+@media (max-width: 700px) { .skip { top: calc(env(safe-area-inset-top, 0px) + 66px); bottom: auto; } }
 .stage canvas { opacity: 0; transition: opacity 1.2s ease; } .stage canvas.ready { opacity: 1; }
 /* 文字：等开场停稳（两人睁眼、眨完眼）再出现；放左下，下面一层很淡的夜色，画面本身往下变暗，不用投影 */
 .scrim { position: absolute; inset: auto 0 0 0; height: 46%; background: linear-gradient(to top, rgba(4,6,18,.78), rgba(4,6,18,.35) 45%, rgba(4,6,18,0)); opacity: 0; transition: opacity 1.6s ease; pointer-events: none; }
@@ -91,7 +99,7 @@ td .step { font: 400 12px var(--f-mono); color: var(--ink-soft); margin-right: 8
 .note { font-size: 14px !important; line-height: 1.7 !important; color: var(--ink-soft); }
 figure { margin: 24px 0 8px; display: grid; gap: 12px; }
 figure img { width: 100%; height: auto; display: block; }
-figure.wide { width: min(1080px, calc(100vw - 32px)); margin-left: calc(50% - min(540px, 50vw - 16px)); }
+figure.wide, .showcase.wide { width: min(1080px, calc(100vw - 32px)); margin-left: calc(50% - min(540px, 50vw - 16px)); }
 figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .results .res-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .results li { display: grid; gap: 8px; font-size: 13px; color: var(--ink-soft); }
@@ -107,6 +115,33 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .langs a { font: 500 12px/1 var(--f-mono); letter-spacing: .08em; color: rgba(232,242,255,.6); text-decoration: none; padding: 7px 8px; border-radius: 999px; white-space: nowrap; }
 .langs a[aria-current="page"] { color: #0b1648; background: rgba(232,242,255,.92); }
 .langs a:hover { color: #fff; }
+.faq { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--ink); }
+.faq dt { font-size: 18px; font-weight: 600; padding: 20px 0 8px; }
+.faq dd { margin: 0; padding: 0 0 20px; font-size: 17px; line-height: 1.85; color: var(--ink); border-bottom: 1px solid var(--rule); text-wrap: pretty; }
+.showcase { display: grid; gap: 14px; }
+.sc-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.sc-tab { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font: 500 14px/1 var(--f-serif); cursor: pointer; white-space: nowrap; }
+.sc-tab img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: 50% 12%; background: #0b1648; }
+.sc-tab[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.sc-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 14px; }
+.sc-flow { display: grid; gap: 14px; align-content: start; }
+.sc-flow figure { margin: 0; display: grid; gap: 6px; }
+.sc-flow img { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: #fff; border-radius: 6px; }
+.sc-flow figcaption { font: 500 12px var(--f-mono); letter-spacing: .08em; color: var(--ink-soft); }
+.sc-stage { position: relative; min-height: 520px; border-radius: 8px; overflow: hidden; background: radial-gradient(ellipse 80% 60% at 50% 75%, #1c4fd1 0%, #0b1648 58%, #050812 100%); touch-action: pan-y; }
+.sc-stage canvas, .sc-poster { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-poster { object-fit: contain; transition: opacity .5s ease; filter: saturate(.9); }
+.sc-stage.live .sc-poster { opacity: 0; }
+.sc-stage canvas { cursor: grab; } .sc-stage.dragging canvas { cursor: grabbing; }
+.sc-load, .sc-tip, .sc-fail { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .14em; color: #cfe6ff; white-space: nowrap; display: flex; gap: 8px; }
+.sc-load { bottom: 18px; opacity: 0; } .sc-stage.loading .sc-load { opacity: 1; }
+.sc-tip { bottom: 18px; opacity: 0; transition: opacity .6s ease; } .sc-stage.live .sc-tip { opacity: .75; }
+.sc-fail { top: 50%; opacity: 0; } .sc-stage.failed .sc-fail { opacity: 1; }
+.sc-motions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sc-motion { padding: 10px 18px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font: 500 14px/1 var(--f-serif); cursor: pointer; white-space: nowrap; }
+.sc-motion[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sc-tab:focus-visible, .sc-motion:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 760px) { .sc-body { display: contents; } .sc-flow { grid-template-columns: 1fr 1fr; order: 3; } .sc-stage { min-height: 460px; order: 1; } .sc-motions { order: 2; } .showcase .note { order: 4; } }   /* 手机：3D 在上，动作按钮紧跟着，参考和设定图放后面 */
 .quote { margin: 8px 0; padding: 4px 0 4px 24px; border-left: 2px solid var(--accent); display: grid; gap: 14px; }
 .quote p { margin: 0; font-size: clamp(20px, 2.4vw, 24px) !important; line-height: 1.75 !important; }
 .quote cite { font: 400 12px var(--f-mono); font-style: normal; letter-spacing: .14em; color: var(--ink-soft); }
@@ -154,7 +189,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 
 <section class="hero" id="top" aria-label="Galatea">
   <div class="stage">
-    <img class="fallback" src="assets/key-16x9.jpg" alt="Two faces pressed together: on the left the character in her own colours, on the right the same character glowing; both look at the camera, with a star between them">
+    <picture class="fallback"><source media="(max-aspect-ratio: 3/4)" srcset="assets/key-9x16.jpg"><img src="assets/key-16x9.jpg" alt="Two faces pressed together: on the left the character in her own colours, on the right the same character glowing; both look at the camera, with a star between them"></picture>
+    <div class="loadbar" aria-hidden="true"><span>Loading</span><b id="load-pct"></b></div>
     <canvas id="scene" aria-hidden="true"></canvas>
     <div class="scrim"></div>
     <a class="brand" href="https://www.echuu.live" aria-label="Echuu"><img src="assets/logo-white.png" alt="Echuu"></a>
@@ -189,7 +225,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
     </div>
     <nav class="index" id="index" aria-hidden="true"><span class="ttl">Galatea</span><div>Give a reference<b>I</b></div><div>Confirm the images<b>II</b></div><div>Try a little motion<b>III</b></div><div>Start using<b>IV</b></div></nav>
     <div class="rail" id="rail" aria-hidden="true"><span>1 Reference</span><span>2 Confirm</span><span>3 Motion</span><span>4 Use</span></div>
-    <div class="scroll-hint" id="hint">Scroll</div>
+    <p class="poke" id="poke">Tap the star</p>
+    <a class="skip" href="/website/galatea/en/#intro">Skip to article ↓</a>
   </div>
   <div class="fade-out" aria-hidden="true"></div>
 </section>
@@ -200,8 +237,10 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
     <ol class="toc" aria-label="Contents">
       <li><a href="/website/galatea/en/#intro"><span class="n">(1)</span><span class="t">Introduction</span></a></li>
       <li><a href="/website/galatea/en/#flow"><span class="n">(2)</span><span class="t">Four steps</span></a></li>
-      <li><a href="/website/galatea/en/#shard"><span class="n">(3)</span><span class="t">Star Shards</span></a></li>
-      <li><a href="/website/galatea/en/#start"><span class="n">(4)</span><span class="t">Getting started</span></a></li>
+      <li><a href="/website/galatea/en/#cases"><span class="n">(3)</span><span class="t">See them move</span></a></li>
+      <li><a href="/website/galatea/en/#shard"><span class="n">(4)</span><span class="t">Star Shards</span></a></li>
+      <li><a href="/website/galatea/en/#faq"><span class="n">(5)</span><span class="t">Questions</span></a></li>
+      <li><a href="/website/galatea/en/#start"><span class="n">(6)</span><span class="t">Getting started</span></a></li>
     </ol>
 
     <p class="lede" id="intro">Today we are launching Galatea. Give it a picture, a sentence or a selfie, and it first draws a character sheet. Once you approve it, Galatea turns that sheet into a 3D character that blinks, talks and waves, ready to go live in Echuu.</p>
@@ -218,16 +257,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
       <img src="assets/gen/wake.jpg" alt="The face of a silver statue whose eyes have just opened — the only part of her that is not metal" loading="lazy">
     </figure>
 
-    <p><b>One picture is enough.</b>Upload up to 3 reference images; a full-body front view works best. Or write a single line, such as “short blue hair, white wings”. No ideas yet? Tap “Help me imagine” and pick a starting point from styles, personalities and moods.</p>
-
-    <p><b>See the picture before the model.</b>Galatea first draws a full illustration and a three-view sheet. If something is off, tell it directly — “shorter hair, please” — and it revises until you are happy. It only starts the model after you confirm.</p>
-
-    <p><b>They move.</b>A finished character blinks, talks, turns their head, waves and sings. Drag to spin them around and see the back.</p>
-
-    <p><b>They are yours.</b>Characters are saved to your account. Name them and add a voice to go live, or download the VRM file and use it in other software.</p>
-
     <h2 id="flow"><span class="k">(2)</span>Four steps</h2>
-    <p>There are four steps, the same ones you saw at the top. Step 3 takes a while; you can leave the page and your progress is saved automatically.</p>
+    <p>There are four steps, the same ones you saw at the top. Only step 3 takes a while; you can leave the page and your progress is saved automatically.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Step</th><th>What you do</th><th>What Galatea does</th></tr></thead>
@@ -239,25 +270,46 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
         </tbody>
       </table>
     </div>
-    <p class="note">A selfie is sent to the generation service only when you tap “Create concept”; until then it stays on your page. Please use reference images you have the right to use.</p>
 
+    <h2 id="cases"><span class="k">(3)</span>See them move</h2>
+    <p>These are real characters made during the beta, each laid out as your reference → the approved sheet → the 3D character. Drag the character to turn them, and try a few motions.</p>
+    <section class="showcase wide" id="showcase" aria-label="See them move">
+      <div class="sc-tabs" role="tablist" aria-label="Choose a character">
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-catgirl" data-ref="assets/results/auto-catgirl-ref.jpg" data-sheet="assets/results/auto-catgirl-sheet.jpg" data-poster="assets/results/auto-catgirl-3d.webp"><img src="assets/results/auto-catgirl-3d.webp" alt="" loading="lazy"><span>Cat-eared student</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-sleepy" data-ref="assets/results/auto-sleepy-ref.jpg" data-sheet="assets/results/auto-sleepy-sheet.jpg" data-poster="assets/results/auto-sleepy-3d.webp"><img src="assets/results/auto-sleepy-3d.webp" alt="" loading="lazy"><span>Boy in a hoodie</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-wizard" data-ref="assets/results/auto-wizard-ref.jpg" data-sheet="assets/results/auto-wizard-sheet.jpg" data-poster="assets/results/auto-wizard-3d.webp"><img src="assets/results/auto-wizard-3d.webp" alt="" loading="lazy"><span>Wizard in a star robe</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-toon" data-ref="assets/results/auto-toon-ref.jpg" data-sheet="assets/results/auto-toon-sheet.jpg" data-poster="assets/results/auto-toon-3d.webp"><img src="assets/results/auto-toon-3d.webp" alt="" loading="lazy"><span>Western cartoon</span></button>
+        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="bv-nailv" data-ref="assets/results/bv-nailv-ref.jpg" data-sheet="assets/results/bv-nailv-sheet.jpg" data-poster="assets/results/bv-nailv-3d.webp"><img src="assets/results/bv-nailv-3d.webp" alt="" loading="lazy"><span>Flower crown and gown</span></button>
+      </div>
+      <div class="sc-body">
+        <div class="sc-flow">
+          <figure><img class="sc-ref" src="assets/results/auto-catgirl-ref.jpg" alt=""><figcaption>Your reference</figcaption></figure>
+          <figure><img class="sc-sheet" src="assets/results/auto-catgirl-sheet.jpg" alt=""><figcaption>Approved sheet</figcaption></figure>
+        </div>
+        <div class="sc-stage">
+          <img class="sc-poster" src="assets/results/auto-catgirl-3d.webp" alt="">
+          <canvas class="sc-canvas" aria-label="A 3D character you can drag to turn"></canvas>
+          <div class="sc-load"><span>Downloading the 3D model</span><b class="sc-pct"></b></div>
+          <p class="sc-tip">Drag to turn</p>
+          <p class="sc-fail">The model didn’t load. Try another.</p>
+        </div>
+      </div>
+      <div class="sc-motions" role="group" aria-label="Motions">
+        <button class="sc-motion" type="button" data-motion="idle" aria-pressed="true">Idle</button>
+        <button class="sc-motion" type="button" data-motion="wave" aria-pressed="false">Wave</button>
+        <button class="sc-motion" type="button" data-motion="talk" aria-pressed="false">Talk</button>
+        <button class="sc-motion" type="button" data-motion="sing" aria-pressed="false">Sing</button>
+        <button class="sc-motion" type="button" data-motion="dance" aria-pressed="false">Dance</button>
+      </div>
+      <p class="note">All models were generated by Galatea during the beta; the motions come from Echuu’s motion library. Each model is about 12 MB and only downloads when you scroll here.</p>
+    </section>
 
-    <figure class="wide results">
-      <ul class="res-row">
-        <li><div class="res-pair"><img class="res-3d" src="assets/results/bv-nailv-3d.webp" alt="Flower crown and gown: the finished 3D character" loading="lazy"><img class="res-sheet" src="assets/results/bv-nailv-sheet.jpg" alt="Flower crown and gown: the approved character sheet" loading="lazy"></div><span>Flower crown and gown</span></li>
-        <li><div class="res-pair"><img class="res-3d" src="assets/results/auto-catgirl-3d.webp" alt="Cat-eared student: the finished 3D character" loading="lazy"><img class="res-sheet" src="assets/results/auto-catgirl-sheet.jpg" alt="Cat-eared student: the approved character sheet" loading="lazy"></div><span>Cat-eared student</span></li>
-        <li><div class="res-pair"><img class="res-3d" src="assets/results/auto-sleepy-3d.webp" alt="Boy in a hoodie: the finished 3D character" loading="lazy"><img class="res-sheet" src="assets/results/auto-sleepy-sheet.jpg" alt="Boy in a hoodie: the approved character sheet" loading="lazy"></div><span>Boy in a hoodie</span></li>
-        <li><div class="res-pair"><img class="res-3d" src="assets/results/auto-wizard-3d.webp" alt="Wizard in a star robe: the finished 3D character" loading="lazy"><img class="res-sheet" src="assets/results/auto-wizard-sheet.jpg" alt="Wizard in a star robe: the approved character sheet" loading="lazy"></div><span>Wizard in a star robe</span></li>
-        <li><div class="res-pair"><img class="res-3d" src="assets/results/auto-toon-3d.webp" alt="Western cartoon: the finished 3D character" loading="lazy"><img class="res-sheet" src="assets/results/auto-toon-sheet.jpg" alt="Western cartoon: the approved character sheet" loading="lazy"></div><span>Western cartoon</span></li>
-      </ul>
-      <figcaption>Real results from the beta. The small image on each card is the approved character sheet; the large one is the 3D character Galatea built, in an idle pose. Anime, robed wizards, Western cartoons — it handles each style.</figcaption>
-    </figure>
     <figure class="wide">
       <img src="assets/key-4x5.jpg" alt="Galatea launch image: two faces pressed together, the character in her own colours on the left and glowing on the right" loading="lazy">
       <figcaption>The launch image shows two sides of one character: on the left, how they look once drawn; on the right, the light they were before they had a shape.</figcaption>
     </figure>
 
-    <h2 id="shard"><span class="k">(3)</span>Star Shards</h2>
+    <h2 id="shard"><span class="k">(4)</span>Star Shards</h2>
     <p>The star between the two hands at the top is called a Star Shard. Both the name and the look of Galatea come from yeule’s 《电子脉络》, quoted here in the Chinese we work from:</p>
 
     <blockquote class="quote" lang="zh-CN">
@@ -271,13 +323,23 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
       <img src="assets/gen/shard.jpg" alt="Two hands reach toward each other from either side — one real, one a silver statue’s — with a cracked crystal star floating between them" loading="lazy">
     </figure>
 
-    <p>Star Shards are also what you spend in Galatea to create a character. When a run starts, the shards it needs are held; they are only charged once the character is delivered, and returned in full if it is not.</p>
-    <div class="facts">
-      <div><span class="v">3,500</span><span class="l">Star Shards to create one character</span></div>
-      <div><span class="v">3,800</span><span class="l">Star Shards given to each of the first 300 beta users who activate</span></div>
-    </div>
+    <h2 id="faq"><span class="k">(5)</span>Questions</h2>
+    <dl class="faq">
+      <dt>How long does it take?</dt>
+      <dd>The character sheet is quick. Modelling, rigging and expressions after you confirm take longer, usually tens of minutes. The page shows an estimate of the time left, and you can leave and come back.</dd>
+      <dt>What does it cost?</dt>
+      <dd>One character costs 3,500 Star Shards. They are held when generation starts and only charged once the character is delivered; if it fails, they all come back. You can top up shards in Galatea. The first 300 beta users who activate each get 3,800 Star Shards.</dd>
+      <dt>What can I upload?</dt>
+      <dd>PNG or JPG, up to 10 MB each, at most 3 images; a full-body front view works best. You can also just write a description or take a selfie. Please use images you have the right to use.</dd>
+      <dt>Is my selfie uploaded?</dt>
+      <dd>Only when you tap “Create concept” is it sent to the generation service. Until then, the photo stays on your own page.</dd>
+      <dt>Can I change it?</dt>
+      <dd>You can keep revising the character sheet until you confirm it. Modelling only starts after that.</dd>
+      <dt>Can I use my character elsewhere?</dt>
+      <dd>Characters are saved to your account. You can go live with them in Echuu, or download the VRM file and use it in any software that supports VRM.</dd>
+    </dl>
 
-    <h2 id="start"><span class="k">(4)</span>Getting started</h2>
+    <h2 id="start"><span class="k">(6)</span>Getting started</h2>
     <p>Galatea is in beta inside Echuu and opening in waves. Sign in to Echuu and choose “Create Streamer” on the home screen. You can also bring friends in with an invite link.</p>
     <a class="cta" href="https://www.echuu.live/galatea">Open Galatea</a>
 
@@ -293,7 +355,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
   "@pixiv/three-vrm-animation": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-animation@3.4.0/lib/three-vrm-animation.module.min.js"
 } }
 </script>
-<script type="module" src="galatea-vrm.js?v=12"></script>
+<script type="module" src="galatea-vrm.js?v=17"></script>
+<script type="module" src="showcase.js?v=13"></script>
 <script>
 (() => {
   // 滚动：整段开场是一卷影片，进度交给渲染器（推进星星 → 相遇 → 四步），文字卡跟着进度出现

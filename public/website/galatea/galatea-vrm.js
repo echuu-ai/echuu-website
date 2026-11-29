@@ -9,7 +9,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
   'use strict';
   const canvas = document.getElementById('scene');
   const ASSET = 'assets/web/';
-  const BUST = '?v=12';   // 换了遮罩就改版本号，避免浏览器拿旧缓存配新坐标
+  const BUST = '?v=17';   // 换了遮罩就改版本号，避免浏览器拿旧缓存配新坐标
   const P = { dof: 1.24, bloomThr: 0.79, bloomAmt: 1.5, eyeKeep: 0.75, exposure: 0, sat: 1.2, toe: 0.03, sAmt: 0.09, shoulder: 0.06,
     white: 0.975, shTintB: 0.04, hiTintB: 0.018, blue: 0.33, p1: 0.38, p2: 0.54, p3: 0.91,
     c: ['#040612', '#0b1648', '#61adff', '#92bcf0', '#e8f2ff'], vig: 0.24, grain: 1.32, oe: 0.3 };
@@ -47,7 +47,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
   uniform vec2 res;
   uniform sampler2D lLive, rLive, lStatic, rStatic, rAux1, g1T, g2T, lIr, lIrS, lIr8, lIr30, rIr, rIrS, rIr8, rIr30;
   uniform vec2 lZi, lT, rZi, rT, rimD;
-  uniform vec4 lCrop, rCrop, lSC, rSC;
+  uniform vec4 lCrop, rCrop, lSC, rSC, rAC;
   uniform float lOpen, rOpen;
   uniform vec3 lStrand, rStrand;
   vec2 cmul(vec2 a, vec2 b) { return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
@@ -77,11 +77,12 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     vec2 ul = (pl - lCrop.xy) / lCrop.zw, ur = (pr - rCrop.xy) / rCrop.zw;     // live render
     vec2 sl = (pl - lSC.xy) / lSC.zw, sr = (pr - rSC.xy) / rSC.zw;             // baked masks
     float iL = inside(ul), iR = inside(ur), mL = inside(sl), mR = inside(sr);
-    vec3 a1 = texture2D(rAux1, clamp(sr, 0., 1.)).rgb;                         // cut lines continue past the mask edge
+    vec2 sa = (pr - rAC.xy) / rAC.zw;                                           // cut masks cover render y 0..7000 (extended past the frame)
+    vec3 a1 = texture2D(rAux1, clamp(sa, 0., 1.)).rgb;
     vec3 ls = texture2D(lStatic, sl).rgb * mL, rs = texture2D(rStatic, sr).rgb * mR;
-    float cutR = a1.r, cutL = a1.g, spill = a1.b * mR;
-    if (sr.x > 1.0) { cutR = 1.0; cutL = 0.0; }
-    if (sr.x < 0.0) { cutR = 0.0; cutL = 1.0; }
+    float cutR = a1.r, cutL = a1.g, spill = a1.b * inside(sa);
+    if (sa.x > 1.0) { cutR = 1.0; cutL = 0.0; }
+    if (sa.x < 0.0) { cutR = 0.0; cutL = 1.0; }
     vec4 L = toSRGB(texture2D(lLive, vec2(1.0 - ul.x, 1.0 - ul.y))) * iL;
     L = over(L, lStrand, ls.r) * cutL;
     float la = L.a;
@@ -92,6 +93,8 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     float rim = clamp(Rv.a - .5 * (erode(rLive, lu, rimD) + erode(rLive, lu, rimD * .5)), 0., 1.) * iR;
     // 头发（每帧的遮罩里 g 通道）一律按发光公式洗白，被风吹到脸上也不会露出原来的深色；眼睛和睫毛照旧保留暗部
     float hairR = texture2D(rIr, lu).g * iR;
+    float faceZ = 1.0 - smoothstep(2650., 2950., pr.y);   // 皮肤遮罩只管脸：下巴以下（肩、上衣）一律洗白，不会出现深色色块
+    rs.b *= faceZ;
     float eyes = clamp(1.0 - (rgb.r + rgb.g + rgb.b) / 3.0 * 1.4, 0., 1.) * rs.b * (1.0 - hairR);
     float k = .06 + .3 * rs.b * (1.0 - hairR) + .85 * eyes;
     vec3 core = (1.0 - (1.0 - rgb) * k) * vec3(.90, .96, 1.0);
@@ -527,13 +530,22 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
   const IDQ = new THREE.Quaternion(), TMPQ = new THREE.Quaternion();
 
   // ---------- 资源 ----------
-  const urls = { rAux1: 'R_aux1.png', lStatic: 'L_static.png', rStatic: 'R_static.png' };
+  const urls = { rAux1: 'R_aux1x.png', lStatic: 'L_static.png', rStatic: 'R_static.png' };
   const gl = new GLTFLoader(); gl.register((p) => new VRMLoaderPlugin(p)); gl.register((p) => new VRMAnimationLoaderPlugin(p));
   const parse = (buf) => new Promise((ok, bad) => gl.parse(buf, '', ok, bad));
   const fetchBuf = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); });
+  // 开场模型带进度下载：先显示官宣静帧和百分比，下载完再切到实时渲染
+  const pctEl = document.getElementById('load-pct');
+  async function fetchWithProgress(url) {
+    const res = await fetch(url); if (!res.ok) throw new Error(url);
+    const total = +res.headers.get('content-length') || 0; if (!total || !res.body) return res.arrayBuffer();
+    const r = res.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await r.read(); if (done) break; parts.push(value); got += value.length; if (pctEl) pctEl.textContent = `${Math.min(99, Math.round(got / total * 100))}%`; }
+    const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out.buffer;
+  }
   // 模型以二进制读入再解析（网页只允许发布常见文件类型，所以文件名后缀是 .wasm，内容就是原来的 glb/vrma）
   let studentBuf = null;
-  Promise.all([fetch(ASSET + 'layout.json' + BUST).then((r) => r.json()), fetchBuf('assets/vrm/student.vrm.wasm' + BUST).then((b) => { studentBuf = b; return parse(b.slice(0)); }),
+  Promise.all([fetch(ASSET + 'layout.json' + BUST).then((r) => r.json()), fetchWithProgress('assets/vrm/student.vrm.wasm' + BUST).then((b) => { studentBuf = b; return parse(b.slice(0)); }),
     fetchBuf('assets/vrm/idle.vrma.wasm' + BUST).then(parse), ...Object.values(urls).map((u) => loadTex(ASSET + u + BUST))]).then(([layout, model, motion, ...texs]) => {
     const T = {}; Object.keys(urls).forEach((k, i) => { T[k] = texs[i]; });
     start(layout, T, setupVRM(model.userData.vrm, motion.userData.vrmAnimations[0]));
@@ -579,7 +591,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     const U = (v) => ({ value: v });
     const compose = pass(COMPOSE, { res: U(new THREE.Vector2()), lLive: U(null), rLive: U(null), lStatic: U(T.lStatic), rStatic: U(T.rStatic),
       rAux1: U(T.rAux1), g1T: U(null), g2T: U(null), lIr: U(null), lIrS: U(null), rIrS: U(null), lIr8: U(null), lIr30: U(null), rIr: U(null), rIr8: U(null), rIr30: U(null), lZi: U(new THREE.Vector2()), lT: U(new THREE.Vector2()), rZi: U(new THREE.Vector2()), rT: U(new THREE.Vector2()),
-      rimD: U(new THREE.Vector2()), lCrop: U(new THREE.Vector4()), rCrop: U(new THREE.Vector4()), lSC: U(new THREE.Vector4(...Lc.crop)), rSC: U(new THREE.Vector4(...Rc.crop)),
+      rimD: U(new THREE.Vector2()), lCrop: U(new THREE.Vector4()), rCrop: U(new THREE.Vector4()), lSC: U(new THREE.Vector4(...Lc.crop)), rSC: U(new THREE.Vector4(...Rc.crop)), rAC: U(new THREE.Vector4(...(Rc.auxCrop || Rc.crop))),
       lOpen: U(0), rOpen: U(0), lStrand: U(new THREE.Vector3(...Lc.strandColor)), rStrand: U(new THREE.Vector3(...Rc.strandColor)) });
     const glowSrc = pass(GLOWSRC, { src: U(null), cutT: U(T.rAux1), useCut: U(0), map: U(new THREE.Vector4()) });
     const down = pass(DOWN, { src: U(null), texel: U(new THREE.Vector2()) });
@@ -643,7 +655,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
         x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]);
       }
       const px = (x1 - x0) * .03, py = (y1 - y0) * .03;
-      x0 = Math.max(-3000, x0 - px); y0 = Math.max(-4000, y0 - py); x1 = Math.min(7000, x1 + px); y1 = Math.min(9000, y1 + py);
+      x0 = Math.max(-20000, x0 - px); y0 = Math.max(-12000, y0 - py); x1 = Math.min(24000, x1 + px); y1 = Math.min(40000, y1 + py);   // 范围放宽到全身，竖屏往下看也不会切到
       return [x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)];
     }
     function renderFace(side, crop, blink) {
@@ -651,7 +663,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       const x0 = side === 'L' ? 4000 - crop[0] - crop[2] : crop[0];   // 左边是镜像图：裁剪框换回原始坐标
       V.cam.setViewOffset(4000, 4000, x0, crop[1], crop[2], crop[3]); V.cam.aspect = 1;   /* setViewOffset 要的是整张 4000×4000 的比例，不是裁剪框的 */ V.cam.updateProjectionMatrix();
       V.lights.L.forEach((l) => { l.visible = side === 'L'; }); V.lights.R.forEach((l) => { l.visible = side === 'R'; });
-      V.tops.forEach((m) => { m.visible = side === 'L'; });
+      V.tops.forEach((m) => { m.visible = true; });   // 发光那位也穿着上衣：VRoid 的身体在衣服下面是空的，藏起来竖屏会看到一块缺口
       V.setExpr(blink); V.vrm.expressionManager?.update();
       renderer.setRenderTarget(rtx); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(V.scene, V.cam);
       // 虹膜遮罩：同一个镜头，虹膜白、其它全黑（头发、眼皮照样挡住）
@@ -837,7 +849,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       const d = Math.hypot(x - SP.cx, y - SP.cy) || 1, nx = (x - SP.cx) / d, ny = (y - SP.cy) / d;
       SP.vy += (nx >= 0 ? -1 : 1) * 7 + nx * 3; SP.vx += ny * 5;           // 戳哪边就往哪边转
       SP.vox -= nx * SP.r * 2.5; SP.voy -= ny * SP.r * 2.5;                   // 被戳开一点，再弹回来
-      SP.kick = 1; SP.drag = [x, y];
+      SP.kick = 1; SP.drag = [x, y]; document.documentElement.classList.add('poked');
     });
     window.addEventListener('pointerup', () => { SP.drag = null; document.documentElement.style.cursor = ''; });
     window.addEventListener('pointercancel', () => { SP.drag = null; });
@@ -904,7 +916,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
         [u.rIr.value, u.rIrS.value, u.rIr8.value, u.rIr30.value] = irisBlur('R', 8 * F * Z * kR, 30 * F * Z * kR);
         // 光晕：发光那张脸的 alpha × 切缝，按画面倍率换算成渲染纹理里的像素
         const zA = Math.hypot(...hr.z), k = live.R.width / (cr[2] * zA);
-        const map = new THREE.Vector4((cr[0] - Rc.crop[0]) / Rc.crop[2], (cr[1] - Rc.crop[1]) / Rc.crop[3], cr[2] / Rc.crop[2], cr[3] / Rc.crop[3]);
+        const AC = Rc.auxCrop || Rc.crop, map = new THREE.Vector4((cr[0] - AC[0]) / AC[2], (cr[1] - AC[1]) / AC[3], cr[2] / AC[2], cr[3] / AC[3]);
         [u.g1T.value, u.g2T.value] = glow(live.R, true, map, 10 * F * Z * k, 50 * F * Z * k);
         run(compose, RT.A);
         const eyeL = [hl.z[0] * EYES[0][0] - hl.z[1] * EYES[0][1] + hl.t[0], hl.z[0] * EYES[0][1] + hl.z[1] * EYES[0][0] + hl.t[1]];
@@ -948,7 +960,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       run(grade, null);
       requestAnimationFrame(tick);
     }
-    canvas.classList.add('ready');
+    canvas.classList.add('ready'); document.documentElement.classList.add('scene-ready');
     requestAnimationFrame(tick);
   }
 })();
