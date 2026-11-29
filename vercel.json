@@ -4,6 +4,13 @@
   "framework": "vite",
   "routes": [
     {
+      "src": "^/(?:website/)?galatea$",
+      "status": 308,
+      "headers": {
+        "Location": "/website/galatea/"
+      }
+    },
+    {
       "src": "^/vlogger$",
       "status": 308,
       "headers": {
@@ -41,6 +48,10 @@
     {
       "src": "^/api/(.*)$",
       "dest": "/api/$1"
+    },
+    {
+      "src": "^/website/galatea/$",
+      "dest": "/website/galatea/index.html"
     },
     {
       "src": "^/website/?$",
