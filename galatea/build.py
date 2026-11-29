@@ -130,6 +130,8 @@ def page(loc):
 <meta property="og:url" content="{ORIGIN}{path(loc)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.png">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1226">
 '''
     html = html.replace(HEAD_OLD, head)
     langs = ''.join(f'<a href="{path(l)}" hreflang="{META[l]["lang"]}" lang="{META[l]["lang"]}"' + (' aria-current="page"' if l == loc else '') + f'>{LABEL[l]}</a>' for l in LOCS)

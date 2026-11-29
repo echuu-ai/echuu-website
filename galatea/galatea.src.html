@@ -8,21 +8,19 @@
 <style>
 /* 版式：一屏电影开场（动画 → 滚动换成双人主视觉）+ 窄栏衬线正文，像一篇刊物的发布文章 */
 @font-face { font-family: "Galatea Title"; src: url(data:font/ttf;base64,{{FONT}}) format("truetype"); font-display: swap; }
-:root {
-  --paper: #eef1f6;        /* 月光下的纸：偏冷的白 */
-  --ink: #101a33;          /* 夜空藏青 */
-  --ink-soft: #46506a;
-  --rule: #c9d1e0;
-  --accent: #0553da;       /* Cory 渐变里的深蓝 */
+:root {   /* 博客只有深色：正文是夜空，和开场连成一片，不跟随系统浅色模式 */
+  --paper: #0b1226;        /* 夜空藏青 */
+  --ink: #e6ecf7;
+  --ink-soft: #9aa6c0;
+  --rule: #243256;
+  --accent: #6fc8ff;
   --night: #05070f;        /* 开场的黑 */
   --halo: #bfe9ff;
   --f-title: "Galatea Title", "Noto Serif SC", "Songti SC", serif;
   --f-serif: "Noto Serif SC", "Songti SC", "STSong", serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --paper: #0b1226; --ink: #e6ecf7; --ink-soft: #9aa6c0; --rule: #243256; --accent: #6fc8ff; color-scheme: dark; } }
-:root[data-theme="dark"] { --paper: #0b1226; --ink: #e6ecf7; --ink-soft: #9aa6c0; --rule: #243256; --accent: #6fc8ff; color-scheme: dark; }
 * { box-sizing: border-box; }
 body { background: var(--paper); color: var(--ink); font-family: var(--f-serif); margin: 0; }
 
