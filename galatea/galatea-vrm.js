@@ -9,7 +9,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
   'use strict';
   const canvas = document.getElementById('scene');
   const ASSET = 'assets/web/';
-  const BUST = '?v=19';   // 换了遮罩就改版本号，避免浏览器拿旧缓存配新坐标
+  const BUST = '?v=21';   // 换了遮罩就改版本号，避免浏览器拿旧缓存配新坐标
   const P = { dof: 1.24, bloomThr: 0.79, bloomAmt: 1.5, eyeKeep: 0.75, exposure: 0, sat: 1.2, toe: 0.03, sAmt: 0.09, shoulder: 0.06,
     white: 0.975, shTintB: 0.04, hiTintB: 0.018, blue: 0.33, p1: 0.38, p2: 0.54, p3: 0.91,
     c: ['#040612', '#0b1648', '#61adff', '#92bcf0', '#e8f2ff'], vig: 0.24, grain: 1.32, oe: 0.3 };
@@ -401,6 +401,41 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
   }
 
   // ---------- 粒子：白色星点，往上飘、左右轻摆、闪烁 ----------
+  // ---------- 星碎碎片：被鼠标引力吸走的一小部分（星星本体不会碎掉）----------
+  function buildShards(n) {
+    const pos = new Float32Array(n * 2), att = new Float32Array(n * 4);   // att: 尺寸, 旋转, 翻转(宽度系数), 亮度
+    const seed = new Float32Array(n); let st = 77; for (let i = 0; i < n; i++) seed[i] = ((st = (st * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    g.setAttribute('sp', new THREE.BufferAttribute(pos, 2)); g.setAttribute('att', new THREE.BufferAttribute(att, 4)); g.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+    const m = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, blendEquationAlpha: THREE.AddEquation,
+      uniforms: { res: { value: new THREE.Vector2(1, 1) }, time: { value: 0 } },
+      vertexShader: `attribute vec2 sp; attribute vec4 att; attribute float seed; uniform vec2 res; varying vec4 va; varying float vs;
+        void main(){ va = att; vs = seed; gl_PointSize = att.w > 0.001 ? att.x : 0.0;
+          gl_Position = vec4(sp.x / res.x * 2.0 - 1.0, 1.0 - sp.y / res.y * 2.0, 0.0, 1.0); }`,
+      fragmentShader: `varying vec4 va; varying float vs; uniform float time;
+        void main(){
+          vec2 q = gl_PointCoord * 2.0 - 1.0; float c = cos(va.y), s = sin(va.y);
+          q = vec2(c * q.x - s * q.y, s * q.x + c * q.y); q.x /= max(.18, abs(va.z));          // 翻面时变窄，像在空中翻转
+          // 不规则的菱形碎片：上下尖、两侧不对称
+          float k = mix(.42, .62, vs), up = mix(.85, 1.0, fract(vs * 7.3));
+          float d = abs(q.x) / k + (q.y > 0.0 ? q.y / up : -q.y * mix(1.0, 1.5, fract(vs * 3.7)));
+          float body = smoothstep(1.0, .9, d);
+          float edge = smoothstep(.72, .96, d) * body;                                         // 亮边
+          float facet = smoothstep(.06, .0, abs(q.x - q.y * mix(-.4, .4, fract(vs * 5.1)))) * body;  // 一条刻面线
+          float side = .55 + .45 * sign(q.x * va.z + .001);                                    // 两个面一明一暗
+          // 正常混合（不是叠加），这样在右边发光的脸上也看得见：暗面是深青，亮面偏白，边是亮线
+          vec3 deep = vec3(.02, .22, .42), cyan = vec3(.25, .85, 1.25), white = vec3(1.6, 1.9, 2.2);
+          vec3 col = mix(deep, cyan, side) + white * (edge * .8 + facet * .5);
+          float glint = pow(max(0.0, sin(time * 3.0 + vs * 40.0 + va.y * 2.0)), 24.0) * 2.0;    // 偶尔闪一下
+          gl_FragColor = vec4(col * (1.0 + glint), body * va.w);
+        }` });
+    const pts = new THREE.Points(g, m); pts.frustumCulled = false;
+    const scene = new THREE.Scene(); scene.add(pts);
+    return { scene, m, g, pos, att, n };
+  }
+
   function buildParticles() {
     const n = 120; let st = 5; const r = () => ((st = (st * 1664525 + 1013904223) >>> 0) / 4294967296);
     const seed = new Float32Array(n * 4), pos = new Float32Array(n * 3);
@@ -637,13 +672,14 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       blurIn(live.G4, live.G4b, Math.max(.5, s1 / 4)); blurIn(live.G16, live.G16b, Math.max(.5, s2 / 16));
       return [live.G4.texture, live.G16.texture];
     }
-    const EYE_LINE_L = .58;   // 横屏眼睛所在高度（星星也在这条线上）
+    const EYE_LINE_L = .58, EYE_LINE_P = .44;   // 横屏眼睛所在高度（星星也在这条线上）
     function framing(W, H) {   // 设计空间 → 画面：竖屏用封面构图，横屏用横版构图
       const zL = Lc.z, tL = Lc.t, zR = Rc.z, tR = Rc.t;
       const em = [(zL[0] * EYES[0][0] - zL[1] * EYES[0][1] + tL[0] + zR[0] * EYES[1][0] - zR[1] * EYES[1][1] + tR[0]) / 2,
         (zL[0] * EYES[0][1] + zL[1] * EYES[0][0] + tL[1] + zR[0] * EYES[1][1] + zR[1] * EYES[1][0] + tR[1]) / 2];
       // 竖屏也按两只眼睛居中取景：眼距随屏宽走，眼睛放在上 40%，下面留给标题
-      if (W / H < 0.75) { const F = W / 1450; return { F, OX: W / 2 - em[0] * F, OY: H * .40 - em[1] * F }; }
+      // 竖屏按 9:16 官宣图取景：两只眼睛相距约 56% 屏宽，眼线在 44% 高度（下面留给标题）
+      if (W / H < 0.75) { const F = W / 830; return { F, OX: W / 2 - em[0] * F, OY: H * EYE_LINE_P - em[1] * F }; }
       // 横屏：镜头抬高一点——眼睛放在 58% 高度、稍微拉远，头顶不顶到画面上沿
       const F = W / 1450; return { F, OX: W / 2 - em[0] * F, OY: H * EYE_LINE_L - em[1] * F };
     }
@@ -866,6 +902,68 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       SP.kick *= Math.exp(-dt * 2.6);
     }
 
+    // 鼠标是一个小引力源：靠近星星时，表面会被吸走几片碎片，绕着鼠标转；鼠标离开或停下，碎片飞回星星、重新合上。
+    // 最多只吸走 MAX_FREE 片，星星本体一直完整。
+    const SHN = 30, MAX_FREE = 12, shards = buildShards(SHN);
+    const SH = []; { let st = 909; const r = () => ((st = (st * 1664525 + 1013904223) >>> 0) / 4294967296);
+      for (let i = 0; i < SHN; i++) { const a = r() * Math.PI * 2, tip = Math.abs(Math.cos(2 * a)) ** 3;   // 越靠近四个尖角，能离中心越远
+        SH.push({ hx: Math.cos(a), hy: Math.sin(a), hr: (.18 + .32 * Math.sqrt(r())) * (.75 + .55 * tip), size: .09 + .09 * r(), spin: (r() - .5) * 8, flipW: 2 + 4 * r(),
+          state: 0, a: 0, x: 0, y: 0, vx: 0, vy: 0, rot: r() * 6.28, flip: r() * 6.28, life: 0, orbit: r() < .5 ? 1 : -1 }); } }
+    let lastMove = -1e9, pullAcc = 0;
+    window.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch' || e.buttons) lastMove = performance.now(); }, { passive: true });
+    window.addEventListener('pointerleave', () => { lastMove = -1e9; });
+    window.addEventListener('blur', () => { lastMove = -1e9; });
+    function shardPhysics(dt, now, active) {
+      const R = SP.r, cx = SP.cx + SP.ox, cy = SP.cy + SP.oy;
+      const dx0 = SP.mx - cx, dy0 = SP.my - cy, dm = Math.hypot(dx0, dy0);
+      const G = R * 4.2;                                                          // 引力范围：星星半径的 4 倍多
+      const live = active && now - lastMove < 1400 && !SP.drag && dm < G * 1.5;
+      const free = SH.filter((h) => h.state === 1).length;
+      if (live && dm < G && free < MAX_FREE) {                                   // 越近吸得越快
+        pullAcc += dt * 7 * Math.pow(1 - dm / G, 1.3);
+        while (pullAcc >= 1) {
+          pullAcc -= 1;
+          let best = null, bs = -1e9;                                             // 挑朝向鼠标那一侧、还贴在星星上的碎片
+          for (const h of SH) if (h.state === 0) { const sc = (h.hx * dx0 + h.hy * dy0) / (dm || 1) + Math.random() * .6; if (sc > bs) { bs = sc; best = h; } }
+          if (!best) break;
+          best.state = 1; best.a = 0; best.life = 0; best.th = undefined;
+          best.x = cx + best.hx * best.hr * R; best.y = cy + best.hy * best.hr * R;
+          const k = R * 1.2; best.vx = best.hx * k + dx0 / (dm || 1) * k * .6; best.vy = best.hy * k + dy0 / (dm || 1) * k * .6;   // 先从表面崩出来一点
+        }
+      } else pullAcc = 0;
+      for (const h of SH) {
+        if (h.state === 0) { h.a = 0; continue; }
+        const hx = cx + h.hx * h.hr * R, hy = cy + h.hy * h.hr * R;
+        h.life += dt; h.rot += h.spin * dt; h.flip += h.flipW * dt;
+        if (h.state === 1 && live) {
+          // 每片在鼠标周围有自己的一小圈轨道位置，阻尼弹簧把它拉过去，所以会聚在鼠标边上慢慢绕
+          h.th = (h.th ?? Math.atan2(h.y - SP.my, h.x - SP.mx)) + h.orbit * dt * (1.2 + 1.4 * h.size / .18);
+          const ring = R * (.22 + .9 * h.size), tx = SP.mx + Math.cos(h.th) * ring, ty = SP.my + Math.sin(h.th) * ring * .8;
+          h.vx += ((tx - h.x) * 34 - h.vx * 7) * dt; h.vy += ((ty - h.y) * 34 - h.vy * 7) * dt;
+          h.a = Math.min(1, h.a + dt * 6);
+        } else {
+          // 回家：弹簧拉回原位，贴近后淡出、重新算作星星的一部分
+          h.state = 2;
+          const ex = hx - h.x, ey = hy - h.y, d = Math.hypot(ex, ey);
+          h.vx += (ex * 26 - h.vx * 7.5) * dt; h.vy += (ey * 26 - h.vy * 7.5) * dt;
+          h.a = Math.min(1, d / (R * .35));
+          if (d < R * .06) { h.state = 0; h.a = 0; }
+        }
+        h.x += h.vx * dt; h.y += h.vy * dt;
+      }
+      return SH.reduce((n, h) => n + (h.state ? h.a : 0), 0) / SHN;
+    }
+    function drawShards(F, t, on) {
+      const { pos, att, g, m } = shards;
+      SH.forEach((h, i) => {
+        pos[i * 2] = h.x; pos[i * 2 + 1] = h.y;
+        const a = on ? h.a : 0;
+        att[i * 4] = Math.max(2, h.size * SP.r * 2.6); att[i * 4 + 1] = h.rot; att[i * 4 + 2] = Math.cos(h.flip); att[i * 4 + 3] = a;
+      });
+      g.attributes.sp.needsUpdate = true; g.attributes.att.needsUpdate = true;
+      m.uniforms.res.value.set(W, H); m.uniforms.time.value = t;
+    }
+
     let t0 = performance.now(), frame = 0, visible = true;
     const startAt = reduced ? 9.5 : 0;
     new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (visible) requestAnimationFrame(tick); }).observe(canvas);
@@ -890,14 +988,14 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       if (!E.active) {
         // 主视觉；滚动开始后镜头往星星里推，最后一下白
         const dive = ease((p - FILM.dive0) / (FILM.cross - FILM.dive0));
-        const scx = W / 2 + .012 * m * Math.sin(w2 * t + .6), scy = (W / H < 0.75 ? H * .40 : H * EYE_LINE_L) + .018 * m * Math.sin(2 * w2 * t + 1.3);
+        const scx = W / 2 + .012 * m * Math.sin(w2 * t + .6), scy = (W / H < 0.75 ? H * EYE_LINE_P : H * EYE_LINE_L) + .018 * m * Math.sin(2 * w2 * t + 1.3);
         const Z = 1 + 2.4 * dive * dive;
         function head(c, eye, sgn, rot) {
           let z = [c.z[0] * F, c.z[1] * F], tt = [c.t[0] * F + fr.OX, c.t[1] * F + fr.OY];
           const piv = [z[0] * eye[0] - z[1] * eye[1] + tt[0], z[0] * eye[1] + z[1] * eye[0] + tt[1]];
           const ang = rot * tl.lean * Math.PI / 180, rz = [Math.cos(ang), Math.sin(ang)];
           z = cmulC(z, rz); const dd = cmulC([tt[0] - piv[0], tt[1] - piv[1]], rz); tt = [piv[0] + dd[0] + sgn * 70 * F * tl.lean, piv[1] + dd[1] + 18 * F * tl.lean];
-          const zb = tl.push * (1 + .004 * Math.sin(2 * Math.PI * t / 3.3 + 1)), C = [W / 2, W / H < 0.75 ? H * .40 : H * EYE_LINE_L];   // 慢推以眼睛那条线为中心
+          const zb = tl.push * (1 + .004 * Math.sin(2 * Math.PI * t / 3.3 + 1)), C = [W / 2, W / H < 0.75 ? H * EYE_LINE_P : H * EYE_LINE_L];   // 慢推以眼睛那条线为中心
           const sh = [camNoise(t, 1) * 1.6 * F, camNoise(t, 2) * 1.6 * F];
           tt = [(tt[0] - C[0]) * zb + C[0] + sh[0], (tt[1] - C[1]) * zb + C[1] + sh[1]];
           return { z: [z[0] * zb * Z, z[1] * zb * Z], t: [(tt[0] - scx) * Z + scx, (tt[1] - scy) * Z + scy] };
@@ -940,8 +1038,10 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       downTo(RT.A4, RT.A8); blurIn(RT.A8, RT.A8b, 3.5 * F);
       // 星碎晶体
       SP.cx = starC[0]; SP.cy = starC[1]; SP.r = Math.max(8, starR); SP.on = starI > .2; starPhysics(dt);
+      const shardsOn = !reduced && !E.active && SP.on && p < .05;
+      const gone = shardPhysics(dt, now, shardsOn);
       star.mesh.rotation.set(Math.sin(t * w2 * 2) * .22 + SP.ax, t * w2 + SP.ay, Math.sin(t * w2 + 1) * .14);
-      star.mesh.scale.setScalar(1 + .14 * SP.kick * Math.cos(SP.kick * 14)); star.mesh.updateMatrixWorld();
+      star.mesh.scale.setScalar((1 + .14 * SP.kick * Math.cos(SP.kick * 14)) * (1 - .1 * gone)); star.mesh.updateMatrixWorld();   // 被吸走一些就小一点点
       star.uniforms.mm.value.copy(star.mesh.matrixWorld); star.uniforms.time.value = t;
       renderer.setRenderTarget(starRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(star.scene, star.cam);
       d.res.value.set(W, H); d.A.value = RT.A.texture; d.A2.value = RT.A2.texture; d.A4.value = RT.A4.texture; d.A8.value = RT.A8.texture; d.star.value = starRT.texture;
@@ -950,6 +1050,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       run(dofp, RT.C);
       parts.m.uniforms.time.value = t; parts.m.uniforms.res.value.set(W, H); parts.m.uniforms.F.value = Math.min(F, 2.2); parts.m.uniforms.amount.value = E.active ? .8 : tl.parts;
       renderer.setRenderTarget(RT.C); renderer.render(parts.scene, quadCam);
+      drawShards(F, t, shardsOn || gone > 0); renderer.render(shards.scene, quadCam);
       downTo(RT.C, RT.C2); downTo(RT.C2, RT.C4); blurIn(RT.C4, RT.C4b, 4.5 * F);
       downTo(RT.C4, RT.C8); downTo(RT.C8, RT.C16); blurIn(RT.C16, RT.C16b, 4.4 * F);
       const g = grade.u; g.res.value.set(W, H); g.C.value = RT.C.texture; g.C4.value = RT.C4.texture; g.C16.value = RT.C16.texture; g.time.value = t; g.frame.value = frame++ % 1000;
