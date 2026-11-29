@@ -31,7 +31,9 @@ export function BlogSection() {
           <li key={post.slug} className="hv-blog__item">
             <Reveal delay={index * 80}>
               <LiquidGlass className="hv-lglass" {...GLASS}>
-              <Link className="hv-bcard ps-glass__content" to={websitePath(locale, 'blog', post.slug)}>
+              {/* 独立页面（Galatea 发布页）用普通链接整页跳转，其它文章走站内路由 */}
+              {post.href
+                ? <a className="hv-bcard ps-glass__content" href={post.href(locale)}><>
                 <span className="hv-bcard__meta">
                   <span className="hv-bcard__no">{String(index + 1).padStart(2, '0')}</span>
                   <span className="hv-bcard__tag">{post.tag}</span>
@@ -39,7 +41,16 @@ export function BlogSection() {
                 <span className="hv-bcard__title">{post.title[locale]}</span>
                 <span className="hv-bcard__excerpt">{post.excerpt[locale]}</span>
                 <span className="hv-bcard__more">{h.blog.readMore} →</span>
-              </Link>
+              </></a>
+                : <Link className="hv-bcard ps-glass__content" to={websitePath(locale, 'blog', post.slug)}><>
+                <span className="hv-bcard__meta">
+                  <span className="hv-bcard__no">{String(index + 1).padStart(2, '0')}</span>
+                  <span className="hv-bcard__tag">{post.tag}</span>
+                </span>
+                <span className="hv-bcard__title">{post.title[locale]}</span>
+                <span className="hv-bcard__excerpt">{post.excerpt[locale]}</span>
+                <span className="hv-bcard__more">{h.blog.readMore} →</span>
+              </></Link>}
               </LiquidGlass>
             </Reveal>
           </li>

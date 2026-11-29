@@ -132,6 +132,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .sc-stage canvas, .sc-poster { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sc-poster { object-fit: contain; transition: opacity .5s ease; filter: saturate(.9); }
 .sc-stage.live .sc-poster { opacity: 0; }
+.sc-stage canvas { transition: opacity .3s ease; } .sc-stage:not(.live) canvas { opacity: 0; }   /* 加载时只显示新角色的封面 */
 .sc-stage canvas { cursor: grab; } .sc-stage.dragging canvas { cursor: grabbing; }
 .sc-load, .sc-tip, .sc-fail { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .14em; color: #cfe6ff; white-space: nowrap; display: flex; gap: 8px; }
 .sc-load { bottom: 18px; opacity: 0; } .sc-stage.loading .sc-load { opacity: 1; }
@@ -205,8 +206,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
     <div class="side-scrim" id="sscrim"></div>
     <div class="steps" id="steps">
       <section class="step-card" aria-label="1단계">
-        <span class="rn" aria-hidden="true">I</span><span class="no">01 / 04</span><h3>참고를 보여주기</h3>
-        <p class="say">사진이나 글로 마음속의 그 아이를 그려 주세요.</p>
+        <span class="rn" aria-hidden="true">I</span><span class="no">01 / 04</span><h3>참고를 보여주세요</h3>
+        <p class="say">사진이나 글로 상상한 모습을 알려주세요.</p>
         <p class="do">참고 이미지를 최대 3장 올리거나, ‘파란 단발, 하얀 날개’처럼 한 줄을 쓰거나, 셀카를 찍어도 됩니다. 왼쪽은 당신의 참고, 오른쪽은 아직 형태가 없는 그 아이입니다.</p>
       </section>
       <section class="step-card" aria-label="2단계">
@@ -216,16 +217,16 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
       </section>
       <section class="step-card" aria-label="3단계">
         <span class="rn" aria-hidden="true">III</span><span class="no">03 / 04</span><h3>움직여 보기</h3>
-        <p class="say">빛 속에서 그 아이가 걸어 나옵니다. 인사해 보세요.</p>
+        <p class="say">빛 속에서 그 아이가 걸어 나와요. 인사하며 움직임을 살펴보세요.</p>
         <p class="do">확인하면 Galatea가 모델링, 뼈대 설정, 표정 작업을 시작합니다. 시간이 조금 걸리니 잠시 떠나도 됩니다. 진행 상황은 저장됩니다. 완성된 그 아이는 눈을 깜빡이고, 말하고, 손을 흔듭니다.</p>
       </section>
       <section class="step-card" aria-label="4단계">
         <span class="rn" aria-hidden="true">IV</span><span class="no">04 / 04</span><h3>사용 시작</h3>
-        <p class="say">이름을 지어 주고 새 이야기를 시작하세요.</p>
+        <p class="say">이름을 짓고 이야기를 시작해요.</p>
         <p class="do">목소리를 입혀 Echuu 방송실에서 바로 방송하거나, VRM 파일을 내려받아 다른 곳에서 쓸 수 있습니다.</p>
       </section>
     </div>
-    <nav class="index" id="index" aria-hidden="true"><span class="ttl">Galatea</span><div>참고를 보여주기<b>I</b></div><div>캐릭터 이미지 확인<b>II</b></div><div>움직여 보기<b>III</b></div><div>사용 시작<b>IV</b></div></nav>
+    <nav class="index" id="index" aria-hidden="true"><span class="ttl">Galatea</span><div>참고를 보여주세요<b>I</b></div><div>캐릭터 이미지 확인<b>II</b></div><div>움직여 보기<b>III</b></div><div>사용 시작<b>IV</b></div></nav>
     <div class="rail" id="rail" aria-hidden="true"><span>1 참고</span><span>2 확인</span><span>3 움직임</span><span>4 사용</span></div>
     <p class="poke" id="poke">가운데 별을 눌러 보세요</p>
     <a class="skip" href="/website/galatea/ko/#intro">본문으로 ↓</a>
@@ -265,7 +266,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
       <table>
         <thead><tr><th>단계</th><th>당신이 하는 일</th><th>Galatea가 하는 일</th></tr></thead>
         <tbody>
-          <tr><td><span class="step">1</span>참고를 보여주기</td><td>이미지를 올리거나, 설명을 쓰거나, 셀카를 찍기</td><td>당신이 원하는 모습을 파악</td></tr>
+          <tr><td><span class="step">1</span>참고를 보여주세요</td><td>이미지를 올리거나, 설명을 쓰거나, 셀카를 찍기</td><td>당신이 원하는 모습을 파악</td></tr>
           <tr><td><span class="step">2</span>캐릭터 이미지 확인</td><td>일러스트와 삼면도를 보고, 좋으면 확인하고 아니면 고칠 곳을 말하기</td><td>그림을 그리고, 당신의 말대로 수정</td></tr>
           <tr><td><span class="step">3</span>움직여 보기</td><td>완성을 기다린 뒤 인사하기</td><td>모델링, 뼈대 설정, 표정과 동작</td></tr>
           <tr><td><span class="step">4</span>사용 시작</td><td>이름과 목소리 붙이기</td><td>방송실로 데려가거나 VRM으로 내보내기</td></tr>
@@ -300,8 +301,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
         <button class="sc-motion" type="button" data-motion="idle" aria-pressed="true">대기</button>
         <button class="sc-motion" type="button" data-motion="wave" aria-pressed="false">손 흔들기</button>
         <button class="sc-motion" type="button" data-motion="talk" aria-pressed="false">말하기</button>
-        <button class="sc-motion" type="button" data-motion="sing" aria-pressed="false">노래</button>
-        <button class="sc-motion" type="button" data-motion="dance" aria-pressed="false">춤</button>
+        <button class="sc-motion" type="button" data-motion="sing" aria-pressed="false">노래하기</button>
+        <button class="sc-motion" type="button" data-motion="dance" aria-pressed="false">춤추기</button>
       </div>
       <p class="note">모델은 모두 베타에서 Galatea가 생성했고, 동작은 Echuu 동작 라이브러리에서 가져왔습니다. 모델마다 약 12MB이며, 여기까지 스크롤했을 때만 내려받습니다.</p>
     </section>
@@ -312,14 +313,14 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
     </figure>
 
     <h2 id="shard"><span class="k">(4)</span>별 조각</h2>
-    <p>처음에 두 손 사이에 있던 별을 ‘별 조각’이라고 부릅니다. 이 이름과 Galatea 전체의 분위기는 yeule의 《电子脉络》에서 왔습니다. 우리가 곁에 두는 중국어 번역 그대로 인용합니다.</p>
+    <p>처음에 두 손 사이에 떠 있던 별을 ‘별 조각’이라고 부릅니다. 이 이름도, Galatea 전체의 분위기도 yeule의 《电子脉络》에서 왔습니다. 여기서는 우리가 아끼는 중국어 번역 그대로 인용합니다.</p>
 
     <blockquote class="quote" lang="zh-CN">
       <p>而当你流泪的时候，<br>众人也与你一起流泪。<br>仿佛我们是从同一颗星碎上剪下来的，<br>尘埃。</p>
       <cite>yeule《电子脉络》</cite>
     </blockquote>
 
-    <p>당신이 울 때 모두가 함께 운다, 마치 같은 별 조각에서 잘려 나온 먼지인 것처럼, 이라는 구절입니다. 당신과 마음속의 그 아이는 원래 같은 것으로 이루어져 있다는 뜻이 좋았습니다. 그래서 Galatea의 빛은 파랗고, 부서져 있고, 조금 과노출되어 있습니다. 별이 갈라지는 순간처럼.</p>
+    <p>당신이 울 때 모두가 함께 운다, 마치 같은 별 조각에서 잘려 나온 먼지인 것처럼 — 이런 구절입니다. 당신과 마음속의 그 아이가 원래 같은 것으로 이루어져 있다는 뜻이 좋았습니다. 그래서 Galatea의 빛은 파랗고, 부서져 있고, 조금 과하게 밝습니다. 별이 갈라지는 순간처럼.</p>
 
     <figure class="wide">
       <img src="assets/gen/shard.jpg" alt="양쪽에서 서로를 향해 뻗은 두 손. 하나는 진짜 손, 하나는 은빛 조각상의 손. 그 사이에 금이 간 수정 별이 떠 있다" loading="lazy">
@@ -358,7 +359,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 } }
 </script>
 <script type="module" src="galatea-vrm.js?v=17"></script>
-<script type="module" src="showcase.js?v=13"></script>
+<script type="module" src="showcase.js?v=18"></script>
 <script>
 (() => {
   // 滚动：整段开场是一卷影片，进度交给渲染器（推进星星 → 相遇 → 四步），文字卡跟着进度出现

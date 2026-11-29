@@ -9,6 +9,8 @@ export function BlogPage() {
   const { locale, t } = useLocale();
   const { slug } = useWebsiteLocation();
   const post = findBlogPost(slug);
+  // 独立页面（Galatea 发布页）没有 /blog/:slug 版本，直接去它自己的地址
+  if (post?.href && typeof window !== 'undefined') window.location.replace(post.href(locale));
 
   if (slug && !post) {
     return (
@@ -68,10 +70,10 @@ export function BlogPage() {
                   <span className="tag">{post.tag}</span>
                 </p>
                 <h2 className="blog-card__title">
-                  <Link to={websitePath(locale, 'blog', post.slug)}>{post.title[locale]}</Link>
+                  {post.href ? <a href={post.href(locale)}>{post.title[locale]}</a> : <Link to={websitePath(locale, 'blog', post.slug)}>{post.title[locale]}</Link>}
                 </h2>
                 <p className="blog-card__excerpt">{post.excerpt[locale]}</p>
-                <Link className="blog-card__more" to={websitePath(locale, 'blog', post.slug)}>{t.blogPage.readMore}</Link>
+                {post.href ? <a className="blog-card__more" href={post.href(locale)}>{t.blogPage.readMore}</a> : <Link className="blog-card__more" to={websitePath(locale, 'blog', post.slug)}>{t.blogPage.readMore}</Link>}
               </article>
             ))}
           </div>

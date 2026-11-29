@@ -132,6 +132,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .sc-stage canvas, .sc-poster { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sc-poster { object-fit: contain; transition: opacity .5s ease; filter: saturate(.9); }
 .sc-stage.live .sc-poster { opacity: 0; }
+.sc-stage canvas { transition: opacity .3s ease; } .sc-stage:not(.live) canvas { opacity: 0; }   /* 加载时只显示新角色的封面 */
 .sc-stage canvas { cursor: grab; } .sc-stage.dragging canvas { cursor: grabbing; }
 .sc-load, .sc-tip, .sc-fail { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .14em; color: #cfe6ff; white-space: nowrap; display: flex; gap: 8px; }
 .sc-load { bottom: 18px; opacity: 0; } .sc-stage.loading .sc-load { opacity: 1; }
@@ -205,9 +206,9 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
     <div class="side-scrim" id="sscrim"></div>
     <div class="steps" id="steps">
       <section class="step-card" aria-label="ステップ 1">
-        <span class="rn" aria-hidden="true">I</span><span class="no">01 / 04</span><h3>参考を見せる</h3>
-        <p class="say">画像や言葉で、心の中のあの子を描いて。</p>
-        <p class="do">参考画像を最大 3 枚、または「青いショート、白い翼」のような一文、自撮りでも大丈夫。左があなたの参考、右がまだ形のないあの子です。</p>
+        <span class="rn" aria-hidden="true">I</span><span class="no">01 / 04</span><h3>参考を見せて</h3>
+        <p class="say">画像や言葉で、理想の姿を教えて。</p>
+        <p class="do">参考画像を最大 3 枚アップロードするか、「青いショート、白い翼」のように一文で書くか、自撮りでもかまいません。左があなたの参考、右がまだ形のないあの子です。</p>
       </section>
       <section class="step-card" aria-label="ステップ 2">
         <span class="rn" aria-hidden="true">II</span><span class="no">02 / 04</span><h3>キャラ画像の確認</h3>
@@ -216,18 +217,18 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
       </section>
       <section class="step-card" aria-label="ステップ 3">
         <span class="rn" aria-hidden="true">III</span><span class="no">03 / 04</span><h3>動きを試す</h3>
-        <p class="say">光の中からあの子が出てきます。あいさつしてみよう。</p>
+        <p class="say">光の中からあの子が出てきます。あいさつして、動きを見てみよう。</p>
         <p class="do">確認すると、Galatea がモデル作成・ボーン設定・表情づくりを始めます。少し時間がかかるので、いったん離れても大丈夫。進捗は保存されます。完成したあの子は、まばたきして、話して、手を振ります。</p>
       </section>
       <section class="step-card" aria-label="ステップ 4">
         <span class="rn" aria-hidden="true">IV</span><span class="no">04 / 04</span><h3>使いはじめる</h3>
-        <p class="say">名前をつけて、新しい物語をはじめよう。</p>
-        <p class="do">声をつけて Echuu の配信ルームでそのまま配信。VRM ファイルをダウンロードして、ほかの場所で使うこともできます。</p>
+        <p class="say">名前をつけて、物語をはじめよう。</p>
+        <p class="do">声をつければ、Echuu の配信ルームからそのまま配信できます。VRM ファイルをダウンロードして、ほかの場所で使うこともできます。</p>
       </section>
     </div>
-    <nav class="index" id="index" aria-hidden="true"><span class="ttl">Galatea</span><div>参考を見せる<b>I</b></div><div>キャラ画像の確認<b>II</b></div><div>動きを試す<b>III</b></div><div>使いはじめる<b>IV</b></div></nav>
+    <nav class="index" id="index" aria-hidden="true"><span class="ttl">Galatea</span><div>参考を見せて<b>I</b></div><div>キャラ画像の確認<b>II</b></div><div>動きを試す<b>III</b></div><div>使いはじめる<b>IV</b></div></nav>
     <div class="rail" id="rail" aria-hidden="true"><span>1 参考</span><span>2 確認</span><span>3 動き</span><span>4 使う</span></div>
-    <p class="poke" id="poke">まんなかの星をタップ</p>
+    <p class="poke" id="poke">まんなかの星にふれてみて</p>
     <a class="skip" href="/website/galatea/ja/#intro">本文へ ↓</a>
   </div>
   <div class="fade-out" aria-hidden="true"></div>
@@ -265,7 +266,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
       <table>
         <thead><tr><th>ステップ</th><th>あなたがすること</th><th>Galatea がすること</th></tr></thead>
         <tbody>
-          <tr><td><span class="step">1</span>参考を見せる</td><td>画像をアップロード、ひとこと説明、または自撮り</td><td>あなたの思い描く姿を読み取る</td></tr>
+          <tr><td><span class="step">1</span>参考を見せて</td><td>画像をアップロード、ひとこと説明、または自撮り</td><td>あなたの思い描く姿を読み取る</td></tr>
           <tr><td><span class="step">2</span>キャラ画像の確認</td><td>立ち絵と三面図を見て、よければ確認、違えば直したいところを伝える</td><td>絵を描き、あなたの言葉どおりに直す</td></tr>
           <tr><td><span class="step">3</span>動きを試す</td><td>完成を待って、あいさつ</td><td>モデル作成、ボーン設定、表情と動き</td></tr>
           <tr><td><span class="step">4</span>使いはじめる</td><td>名前と声をつける</td><td>配信ルームへ、または VRM を書き出し</td></tr>
@@ -312,7 +313,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
     </figure>
 
     <h2 id="shard"><span class="k">(4)</span>星のかけら</h2>
-    <p>冒頭で二つの手のあいだにある星は「星のかけら」。この名前も Galatea のビジュアルの空気も、yeule の《电子脉络》から来ています。私たちが手元に置いている中国語訳のまま引用します。</p>
+    <p>冒頭、二つの手のあいだに浮かんでいた星を「星のかけら」と呼んでいます。この名前も、Galatea のビジュアルの空気も、yeule の《电子脉络》から来ています。ここでは、私たちが大切にしている中国語訳のまま引用します。</p>
 
     <blockquote class="quote" lang="zh-CN">
       <p>而当你流泪的时候，<br>众人也与你一起流泪。<br>仿佛我们是从同一颗星碎上剪下来的，<br>尘埃。</p>
@@ -328,11 +329,11 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
     <h2 id="faq"><span class="k">(5)</span>よくある質問</h2>
     <dl class="faq">
       <dt>どのくらい待つ？</dt>
-      <dd>設定画は比較的すぐ。確認後のモデル作成・ボーン設定・表情づくりには時間がかかり、ふつうは数十分です。残り時間の目安が表示されるので、いったん離れて戻ってきても大丈夫。</dd>
+      <dd>設定画は比較的すぐにできあがります。確認後のモデル作成・ボーン設定・表情づくりには時間がかかり、ふつうは数十分です。残り時間の目安が表示されるので、いったん離れて戻ってきても大丈夫です。</dd>
       <dt>費用は？</dt>
-      <dd>キャラクター 1 体の生成には 3,500 星のかけらが必要です。生成開始時に確保し、納品に成功したときだけ差し引きます。失敗した場合は全額戻ります。星のかけらは Galatea でチャージできます。ベータ版で最初に有効化した 300 人には、3,800 星のかけらを贈ります。</dd>
+      <dd>キャラクター 1 体の生成には、星のかけらが 3,500 個必要です。生成を始めるときに確保し、納品に成功したときだけ差し引きます。失敗した場合は全額戻ります。星のかけらは Galatea でチャージできます。ベータ版で最初に有効化した 300 人には、星のかけらを 3,800 個贈ります。</dd>
       <dt>参考画像の条件は？</dt>
-      <dd>PNG または JPG、1 枚 10 MB まで、最大 3 枚。全身の正面がいちばんきれいに仕上がります。説明文だけ、自撮りだけでも大丈夫。使用権のある画像をご利用ください。</dd>
+      <dd>PNG または JPG、1 枚 10 MB まで、最大 3 枚。全身・正面の画像だといちばんきれいに仕上がります。説明文だけ、自撮りだけでも大丈夫です。使用権のある画像をご利用ください。</dd>
       <dt>自撮りはアップロードされる？</dt>
       <dd>「設定画を生成」を押したときだけ生成サービスに送られます。それまでは、写真はあなたのページにだけ残ります。</dd>
       <dt>気に入らなければ直せる？</dt>
@@ -358,7 +359,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 } }
 </script>
 <script type="module" src="galatea-vrm.js?v=17"></script>
-<script type="module" src="showcase.js?v=13"></script>
+<script type="module" src="showcase.js?v=18"></script>
 <script>
 (() => {
   // 滚动：整段开场是一卷影片，进度交给渲染器（推进星星 → 相遇 → 四步），文字卡跟着进度出现

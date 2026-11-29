@@ -30,11 +30,11 @@ function Content({ locale, path, base }: { locale: Locale; path: string; base: s
     <section><h2>{t.features.title}</h2>{paragraphs(t.features.items)}</section>
     <section><h2>{t.modes.title}</h2><p>{t.modes.footnote}</p></section>
     <section><h2>{h.creators.title}</h2><p>{t.creators.manifesto}</p><p>{t.creators.body}</p></section>
-    <section><h2>{h.blog.title}</h2>{BLOG_POSTS.map((entry) => <article key={entry.slug}><h3><a href={href(`blog/${entry.slug}`)}>{entry.title[locale]}</a></h3><p>{entry.excerpt[locale]}</p></article>)}</section>
+    <section><h2>{h.blog.title}</h2>{BLOG_POSTS.map((entry) => <article key={entry.slug}><h3><a href={entry.href ? entry.href(locale) : href(`blog/${entry.slug}`)}>{entry.title[locale]}</a></h3><p>{entry.excerpt[locale]}</p></article>)}</section>
     <section><h2>{ANSWERS[locale].title}</h2>{ANSWERS[locale].items.map((item) => <section key={item.q}><h3>{item.q}</h3><p>{item.a}</p></section>)}</section>
   </>;
   else if (post) body = <article><h1>{post.title[locale]}</h1><p>{post.excerpt[locale]}</p>{post.body[locale].map((p) => <p key={p}>{p}</p>)}</article>;
-  else if (path === 'blog') body = <><h1>{t.blogPage.title}</h1><p>{t.blogPage.lede}</p>{BLOG_POSTS.map((entry) => <article key={entry.slug}><h2><a href={href(`blog/${entry.slug}`)}>{entry.title[locale]}</a></h2><p>{entry.excerpt[locale]}</p></article>)}</>;
+  else if (path === 'blog') body = <><h1>{t.blogPage.title}</h1><p>{t.blogPage.lede}</p>{BLOG_POSTS.map((entry) => <article key={entry.slug}><h2><a href={entry.href ? entry.href(locale) : href(`blog/${entry.slug}`)}>{entry.title[locale]}</a></h2><p>{entry.excerpt[locale]}</p></article>)}</>;
   else if (path === 'team') body = <><h1>{t.teamPage.title}</h1><p>{t.teamPage.lede}</p>{TEAM.map((person) => <article key={person.id}><h2>{person.name[locale]}</h2><p>{person.role[locale]}</p><p>{person.bio?.[locale]}</p></article>)}<dl>{t.teamPage.facts.map(([label,value]) => <React.Fragment key={label}><dt>{label}</dt><dd>{value}</dd></React.Fragment>)}</dl></>;
   else if (path === 'creators') body = <><h1>{t.creatorsPage.title}</h1><p>{t.creatorsPage.lede}</p><p>{t.creators.manifesto}</p>{paragraphs(t.creators.intents)}<p>{t.creators.disclaimer}</p>{paragraphs(t.trust.items)}</>;
   else if (path === 'gallery') body = <><h1>{t.galleryPage.title}</h1><p>{t.galleryPage.lede}</p><p>{t.gallery.demoOnly}</p><a href="https://youtu.be/qvF5M1orvcU">{t.video.openExternal}</a><p>{t.gallery.noDownload}</p></>;
@@ -69,7 +69,7 @@ function llmsTxt(options: SeoOptions, base: string) {
     `- [Gallery](${site('gallery')}): ${en.meta.gallery.description}`,
     '',
     '## Blog posts',
-    ...BLOG_POSTS.map((post) => `- [${post.title.en}](${site(`blog/${post.slug}`)}): ${post.excerpt.en}`),
+    ...BLOG_POSTS.map((post) => `- [${post.title.en}](${post.href ? new URL(post.href('en'), options.origin).href : site(`blog/${post.slug}`)}): ${post.excerpt.en}`),
     '',
     '## FAQ',
     ...ANSWERS.en.items.flatMap((item) => [`### ${item.q}`, item.a, '']),
@@ -96,7 +96,7 @@ function llmsFullTxt(options: SeoOptions, base: string) {
     `## ${en.features.title}`, ...section(en.features.items),
     `## ${en.creatorsPage.title}`, `Source: ${site('creators')}`, '', en.creators.manifesto, '', ...section(en.creators.intents), en.creators.disclaimer, '', ...section(en.trust.items),
     `## ${en.teamPage.title}`, `Source: ${site('team')}`, '', ...TEAM.flatMap((person) => [`### ${person.name.en} — ${person.role.en}`, ...(person.bio ? [person.bio.en] : []), ...(person.links?.website ? [person.links.website] : []), '']),
-    '## Blog', ...BLOG_POSTS.flatMap((post) => [`### ${post.title.en}`, `Source: ${site(`blog/${post.slug}`)}`, '', post.excerpt.en, '', ...post.body.en.flatMap((paragraph) => [paragraph, '']), '']),
+    '## Blog', ...BLOG_POSTS.flatMap((post) => [`### ${post.title.en}`, `Source: ${post.href ? new URL(post.href('en'), options.origin).href : site(`blog/${post.slug}`)}`, '', post.excerpt.en, '', ...post.body.en.flatMap((paragraph) => [paragraph, '']), '']),
     '## FAQ', ...ANSWERS.en.items.flatMap((item) => [`### ${item.q}`, item.a, '']),
   ].join('\n') + '\n';
 }
@@ -141,7 +141,14 @@ export function staticPages(template: string, options: SeoOptions) {
   const docs = options.indexable ? WEBSITE_LOCALES.flatMap((locale) => publicRoutes().map((path) => seoDocument(locale, path, options))) : [];
   const entry = (doc: ReturnType<typeof seoDocument>) => `<url><loc>${escape(doc.url)}</loc>${[...doc.alternates, { lang: 'x-default', url: doc.xDefault }]
     .map((alt) => `<xhtml:link rel="alternate" hreflang="${alt.lang}" href="${escape(alt.url)}"/>`).join('')}</url>`;
-  result['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${docs.map(entry).join('')}</urlset>`;
+  // 独立页面（如 Galatea 发布页）：四种语言各一个地址，互相标注
+  const LANG: Record<Locale, string> = { zh: 'zh-CN', en: 'en', ja: 'ja', ko: 'ko' };
+  const standalone = options.indexable ? BLOG_POSTS.filter((post) => post.href).flatMap((post) => {
+    const url = (locale: Locale) => new URL(post.href!(locale), options.origin).href;
+    const alts = WEBSITE_LOCALES.map((l) => `<xhtml:link rel="alternate" hreflang="${LANG[l]}" href="${escape(url(l))}"/>`).join('') + `<xhtml:link rel="alternate" hreflang="x-default" href="${escape(url('zh'))}"/>`;
+    return WEBSITE_LOCALES.map((locale) => `<url><loc>${escape(url(locale))}</loc>${alts}</url>`);
+  }) : [];
+  result['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${docs.map(entry).join('')}${standalone.join('')}</urlset>`;
   // noindex remains readable to crawlers on previews; disallow would hide that directive.
   // AI 搜索 / 回答引擎的爬虫单独点名放行（GEO）：全站只有公开内容，没有需要挡的路径
   const aiBots = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Bingbot', 'Baiduspider', 'Bytespider', 'YisouSpider'];

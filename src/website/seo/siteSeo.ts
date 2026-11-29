@@ -16,7 +16,8 @@ export const BRAND = {
 };
 export const SEO_PAGES = ['', 'gallery', 'creators', 'journal', 'blog', 'team', 'feedback', 'doodle'] as const;
 export function publicRoutes() {
-  return [...SEO_PAGES, ...BLOG_POSTS.map((post) => `blog/${post.slug}`)];
+  // 独立页面（post.href）不在 /website/{locale}/blog 下生成，站点地图单独列
+  return [...SEO_PAGES, ...BLOG_POSTS.filter((post) => !post.href).map((post) => `blog/${post.slug}`)];
 }
 /**
  * 子页描述太短时（搜索结果里只有一句话、没有「Echuu 是什么」），接上 FAQ「Echuu 是什么？」答案的第一句——

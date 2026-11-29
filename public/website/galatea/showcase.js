@@ -8,7 +8,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
   'use strict';
   const root = document.getElementById('showcase');
   if (!root) return;
-  const BUST = '?v=13';
+  const BUST = '?v=18';
   /** 模型放在哪里：换到 S3 / CDN 时只改这一行 */
   const MODEL_BASE = root.dataset.modelBase || 'assets/models/';
   const canvas = root.querySelector('.sc-canvas'), stage = root.querySelector('.sc-stage');
@@ -80,15 +80,18 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     tabs.forEach((t) => { const on = t === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
     const d = tab.dataset; S.key = d.model;
     ref.src = d.ref; ref.alt = d.refAlt || ''; sheet.src = d.sheet; sheet.alt = d.sheetAlt || ''; poster.src = d.poster; poster.alt = d.posterAlt || '';
-    stage.classList.remove('live'); stage.classList.add('loading'); pct.textContent = '0%';
+    stage.classList.remove('live', 'failed'); stage.classList.add('loading'); pct.textContent = '0%';
     const id = ++S.loadId;
+    // 换角色时立刻撤下旧模型（不然旧模型还在画布上动，新角色的封面在底下，看起来两个叠在一起）
+    if (S.vrm) { scene.remove(S.vrm.scene); VRMUtils.deepDispose(S.vrm.scene); S.vrm = null; S.mixer = null; S.actions = {}; S.current = null; }
+    if (S.look) { scene.remove(S.look); S.look = null; }
     if (!started) { started = true; init(); }
     try {
       const buf = await download(`${MODEL_BASE}${d.model}.vrm.gz${BUST}`, (k) => { if (id === S.loadId) pct.textContent = `${Math.round(k * 100)}%`; });
       if (id !== S.loadId) return;
       const gltf = await parse(buf); if (id !== S.loadId) { VRMUtils.deepDispose(gltf.scene); return; }
       const vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); vrm.scene.traverse((o) => { o.frustumCulled = false; });
-      if (S.vrm) { scene.remove(S.vrm.scene); VRMUtils.deepDispose(S.vrm.scene); }
+      if (S.vrm) { scene.remove(S.vrm.scene); VRMUtils.deepDispose(S.vrm.scene); }   // 理论上已撤下，留作保险
       S.vrm = vrm; S.box = null; S.mixer = new THREE.AnimationMixer(vrm.scene); S.actions = {}; S.current = null; S.yaw = .25; S.vyaw = 0;
       if (vrm.lookAt) { const t = new THREE.Object3D(); scene.add(t); vrm.lookAt.target = t; S.look = t; }
       scene.add(vrm.scene); frame();

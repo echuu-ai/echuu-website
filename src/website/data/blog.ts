@@ -11,9 +11,37 @@ export type BlogPost = {
   excerpt: Record<Locale, string>;
   /** 段落数组，按顺序渲染为 <p> */
   body: Record<Locale, string[]>;
+  /** 独立页面（自带版式和实时渲染，不走 /blog/:slug）：列表、站点地图都直接链到这里 */
+  href?: (locale: Locale) => string;
 };
 
+/** Galatea 发布页是 public/website/galatea 下的独立静态页，四种语言各一个地址 */
+export const galateaHref = (locale: Locale) => (locale === 'zh' ? '/website/galatea/' : `/website/galatea/${locale}/`);
+
 export const BLOG_POSTS: BlogPost[] = [
+  {
+    slug: 'galatea',
+    tag: 'LAUNCH',
+    href: galateaHref,
+    title: {
+      zh: 'Galatea：让你心里的 TA，睁开眼睛',
+      en: 'Galatea: let the one in your heart open their eyes',
+      ja: 'Galatea：心の中のあの子に、目をひらかせよう',
+      ko: 'Galatea: 마음속의 그 아이가 눈을 뜨도록',
+    },
+    excerpt: {
+      zh: '给它一张图、一句话或一张自拍，Galatea 先画出 TA 的设定图，你确认后再做成会眨眼、说话、挥手的 3D 角色，直接带进 Echuu 的直播间。',
+      en: 'Give Galatea a picture, a sentence or a selfie. It draws a character sheet first, then turns it into a 3D character that blinks, talks and waves, ready to go live in Echuu.',
+      ja: '画像、ひとこと、または自撮りから、Galatea がまず設定画を描き、確認後にまばたきして話して手を振る 3D キャラクターに仕上げます。そのまま Echuu で配信できます。',
+      ko: '이미지, 한 문장, 또는 셀카를 주면 Galatea가 먼저 설정화를 그리고, 확인 후 눈을 깜빡이고 말하고 손을 흔드는 3D 캐릭터로 만들어 Echuu에서 바로 방송할 수 있습니다.',
+    },
+    body: {
+      zh: ['Galatea 分四步：给个参考、确认设定图、试试动作、开始使用。生成一个角色需要 3,500 星碎，交付成功才扣除，失败全部退回。全文和可以互动的 3D 角色见发布页。'],
+      en: ['Galatea works in four steps: give a reference, confirm the character sheet, try a little motion, start using. One character costs 3,500 Star Shards, charged only on delivery and refunded in full if it fails. The full article, with live 3D characters, is on the launch page.'],
+      ja: ['Galatea は 4 ステップ：参考を見せる、設定画を確認、動きを試す、使いはじめる。キャラクター 1 体の生成には 3,500 星のかけらが必要で、納品に成功したときだけ差し引き、失敗した場合は全額戻ります。全文と動かせる 3D キャラクターは公開ページで。'],
+      ko: ['Galatea는 네 단계입니다: 참고 보여주기, 설정화 확인, 움직여 보기, 사용 시작. 캐릭터 하나에 별 조각 3,500개가 필요하며, 성공적으로 전달되었을 때만 차감되고 실패하면 전액 돌려드립니다. 전문과 움직이는 3D 캐릭터는 공개 페이지에서 볼 수 있습니다.'],
+    },
+  },
   {
     slug: 'cinematic-character-onboarding',
     tag: 'PRODUCT DESIGN',
