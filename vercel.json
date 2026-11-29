@@ -11,6 +11,20 @@
       }
     },
     {
+      "src": "^/(?:website/)?galatea/(en|ja|ko)$",
+      "status": 308,
+      "headers": {
+        "Location": "/website/galatea/$1/"
+      }
+    },
+    {
+      "src": "^/galatea/(en|ja|ko)/$",
+      "status": 308,
+      "headers": {
+        "Location": "/website/galatea/$1/"
+      }
+    },
+    {
       "src": "^/vlogger$",
       "status": 308,
       "headers": {
@@ -52,6 +66,10 @@
     {
       "src": "^/website/galatea/$",
       "dest": "/website/galatea/index.html"
+    },
+    {
+      "src": "^/website/galatea/(en|ja|ko)/$",
+      "dest": "/website/galatea/$1/index.html"
     },
     {
       "src": "^/website/?$",

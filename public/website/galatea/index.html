@@ -5,11 +5,18 @@
 <base href="/website/galatea/">
 <title>Galatea 发布 · Echuu</title>
 <meta name="description" content="Galatea：给它一张图、一句话或一张自拍，它先画出 TA 的设定图，你确认后再做成会眨眼、说话、挥手的 3D 角色，直接带进 Echuu 的直播间。">
+<link rel="canonical" href="https://www.echuu.ai/website/galatea/">
+<link rel="alternate" hreflang="zh-CN" href="https://www.echuu.ai/website/galatea/">
+<link rel="alternate" hreflang="en" href="https://www.echuu.ai/website/galatea/en/">
+<link rel="alternate" hreflang="ja" href="https://www.echuu.ai/website/galatea/ja/">
+<link rel="alternate" hreflang="ko" href="https://www.echuu.ai/website/galatea/ko/">
+<link rel="alternate" hreflang="x-default" href="https://www.echuu.ai/website/galatea/">
 <meta property="og:type" content="article">
+<meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="Galatea · 让你心里的 TA，睁开眼睛">
-<meta property="og:description" content="给它一张图、一句话或一张自拍，它先画出设定图，再做成会眨眼、说话、挥手的 3D 角色。">
+<meta property="og:description" content="Galatea：给它一张图、一句话或一张自拍，它先画出 TA 的设定图，你确认后再做成会眨眼、说话、挥手的 3D 角色，直接带进 Echuu 的直播间。">
 <meta property="og:image" content="https://www.echuu.ai/website/galatea/assets/key-16x9.jpg">
-<meta property="og:url" content="https://www.echuu.ai/galatea">
+<meta property="og:url" content="https://www.echuu.ai/website/galatea/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -92,6 +99,14 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .res-3d { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .res-sheet { position: absolute; left: 8px; top: 8px; width: 34%; height: auto; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255,255,255,.4); background: #fff; }
 @media (max-width: 760px) { .results .res-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 56%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; } .results li { scroll-snap-align: start; } }
+.step-card p, .step-card h3, td, figcaption, .quote p, .lede, .facts .l, .byline { text-wrap: pretty; }
+:lang(ko) { word-break: keep-all; } :lang(ja) { line-break: strict; } td { word-break: keep-all; }
+.byline { margin: 0 0 4px; font-size: 14px !important; line-height: 1.7 !important; color: var(--ink-soft); }
+.langs { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 24px); right: max(24px, env(safe-area-inset-right, 0px)); display: flex; gap: 4px; opacity: 0; transition: opacity 1.6s ease .2s; }
+.settled .langs { opacity: 1; }
+.langs a { font: 500 12px/1 var(--f-mono); letter-spacing: .08em; color: rgba(232,242,255,.6); text-decoration: none; padding: 7px 8px; border-radius: 999px; white-space: nowrap; }
+.langs a[aria-current="page"] { color: #0b1648; background: rgba(232,242,255,.92); }
+.langs a:hover { color: #fff; }
 .quote { margin: 8px 0; padding: 4px 0 4px 24px; border-left: 2px solid var(--accent); display: grid; gap: 14px; }
 .quote p { margin: 0; font-size: clamp(20px, 2.4vw, 24px) !important; line-height: 1.75 !important; }
 .quote cite { font: 400 12px var(--f-mono); font-style: normal; letter-spacing: .14em; color: var(--ink-soft); }
@@ -143,6 +158,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
     <canvas id="scene" aria-hidden="true"></canvas>
     <div class="scrim"></div>
     <a class="brand" href="https://www.echuu.live" aria-label="Echuu"><img src="assets/logo-white.png" alt="Echuu"></a>
+    <nav class="langs" aria-label="Language"><a href="/website/galatea/" hreflang="zh-CN" lang="zh-CN" aria-current="page">中文</a><a href="/website/galatea/en/" hreflang="en" lang="en">EN</a><a href="/website/galatea/ja/" hreflang="ja" lang="ja">日本語</a><a href="/website/galatea/ko/" hreflang="ko" lang="ko">한국어</a></nav>
     <div class="title" id="title">
       <div class="date">2026.11.28 · Echuu</div>
       <h1>Galatea</h1>
@@ -180,11 +196,12 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 
 <main class="body">
   <div class="col">
+    <p class="byline">作者：Shadow（Galatea 算法工程师）、Cory（设计概念与 UX）</p>
     <ol class="toc" aria-label="目录">
-      <li><a href="#intro"><span class="n">(1)</span><span class="t">介绍</span></a></li>
-      <li><a href="#flow"><span class="n">(2)</span><span class="t">四步</span></a></li>
-      <li><a href="#shard"><span class="n">(3)</span><span class="t">星碎</span></a></li>
-      <li><a href="#start"><span class="n">(4)</span><span class="t">怎么开始</span></a></li>
+      <li><a href="/website/galatea/#intro"><span class="n">(1)</span><span class="t">介绍</span></a></li>
+      <li><a href="/website/galatea/#flow"><span class="n">(2)</span><span class="t">四步</span></a></li>
+      <li><a href="/website/galatea/#shard"><span class="n">(3)</span><span class="t">星碎</span></a></li>
+      <li><a href="/website/galatea/#start"><span class="n">(4)</span><span class="t">怎么开始</span></a></li>
     </ol>
 
     <p class="lede" id="intro">今天我们推出 Galatea。给它一张图、一句话，或者一张自拍，它会先画出 TA 的设定图。你确认之后，它再把 TA 做成一个会眨眼、说话、挥手的 3D 角色，直接带进 Echuu 的直播间。</p>
