@@ -394,45 +394,109 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 
 <script>
 (() => {
-  // 星尘：很细、很淡的星点在正文背后慢慢明灭，少数在最亮时闪一个小十字。离开正文或切到后台就停
+  // 星空底：三层预画的星尘（雾、星团、较大的星）+ 一批带长十字芒的亮星实时画。
+  // 滚动时三层速度不同（视差），鼠标移动时三层错开一点，光标像一盏柔光：附近的星更亮、十字芒拉长。
+  // 离开正文或切到后台就停；减少动态效果时只画一张静态的。
   const cv = document.getElementById('dust'), ctx = cv.getContext('2d'), main = document.querySelector('main.body');
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W = 0, H = 0, dpr = 1, stars = [], on = false, raf = 0, last = 0;
-  const seed = (n) => { const x = Math.sin(n * 9301 + 49297) * 233280; return x - Math.floor(x); };
-  const build = () => {
-    dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.min(340, Math.round(W * H / 4200));
-    stars = Array.from({ length: n }, (_, i) => ({
-      x: seed(i + 1) * W, y: seed(i + 101) * H,
-      r: .4 + Math.pow(seed(i + 201), 3) * 1.0,
-      a: .22 + seed(i + 301) * .5,
-      f: (Math.PI * 2) / (3.5 + seed(i + 401) * 6.5),
-      p: seed(i + 501) * Math.PI * 2,
-      x4: seed(i + 601) < .1,
-      c: seed(i + 701) < .3 ? '170,205,255' : '226,238,255',
-    }));
-  };
-  const ray = (s, k, L, hz) => {
-    const g = hz ? ctx.createLinearGradient(s.x - L, 0, s.x + L, 0) : ctx.createLinearGradient(0, s.y - L, 0, s.y + L);
-    g.addColorStop(0, `rgba(${s.c},0)`); g.addColorStop(.5, `rgba(${s.c},${(.55 * k).toFixed(3)})`); g.addColorStop(1, `rgba(${s.c},0)`);
-    ctx.fillStyle = g; hz ? ctx.fillRect(s.x - L, s.y - .35, L * 2, .7) : ctx.fillRect(s.x - .35, s.y - L, .7, L * 2);
-  };
-  const draw = (t) => {
-    ctx.clearRect(0, 0, W, H);
-    for (const s of stars) {
-      const tw = still ? .6 : .5 + .5 * Math.sin(t * s.f + s.p);
-      ctx.fillStyle = `rgba(${s.c},${(s.a * (.25 + .75 * tw)).toFixed(3)})`;
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill();
-      if (s.x4 && tw > .82) { const k = (tw - .82) / .18, L = 3 + 7 * k; ray(s, k, L, true); ray(s, k, L, false); }
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(pointer: fine)').matches;
+  let W = 0, H = 0, TH = 0, dpr = 1, layers = [], stars = [], on = false, seen = false, raf = 0, last = 0, t0 = performance.now();
+  const ms = { x: 0, y: 0, sx: 0, sy: 0, px: -1e4, py: -1e4, hot: 0, hotT: 0 };
+  const rng = (a) => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  let R = rng(7);
+  const gauss = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2832 * v); };
+  const COL = ['226,238,255', '190,215,255', '160,196,255', '238,246,255'];
+  const pick = () => COL[(R() * COL.length) | 0];
+  const SPEED = [.12, .24, .4], SWAY = [8, 16, 28];          // 每层的滚动视差和鼠标视差（px）
+  const dot = (g, x, y, r, a, c, halo) => {
+    for (const yy of [y, y - TH, y + TH]) {                 // 纵向无缝循环
+      if (yy < -40 || yy > TH + 40) continue;
+      if (halo) { const h = g.createRadialGradient(x, yy, 0, x, yy, r * halo); h.addColorStop(0, `rgba(${c},${(a * .35).toFixed(3)})`); h.addColorStop(1, `rgba(${c},0)`); g.fillStyle = h; g.beginPath(); g.arc(x, yy, r * halo, 0, 6.2832); g.fill(); }
+      g.fillStyle = `rgba(${c},${a.toFixed(3)})`; g.beginPath(); g.arc(x, yy, r, 0, 6.2832); g.fill();
     }
   };
-  const loop = (ms) => { raf = on ? requestAnimationFrame(loop) : 0; if (ms - last < 33) return; last = ms; draw(ms / 1000); };
-  const run = (v) => { on = v && !document.hidden && !still; if (on && !raf) raf = requestAnimationFrame(loop); };
-  build(); draw(0);
-  addEventListener('resize', () => { build(); draw(performance.now() / 1000); });
-  let seen = false;
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(seen); }).observe(main);
-  document.addEventListener('visibilitychange', () => run(seen));
+  const avoidText = (x) => Math.abs(x - W / 2) < Math.min(380, W * .3) ? .45 : 1;   // 正文那一栏星少一点，不抢字
+  const build = () => {
+    dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; TH = Math.round(H * 1.6);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    R = rng(7);
+    layers = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = W; c.height = TH; return c; });
+    const area = W * TH / 1e6;
+    // 远层：淡淡的星云雾 + 很多极小的星 + 两三条很淡的长直线
+    let g = layers[0].getContext('2d');
+    for (let i = 0; i < 5; i++) {
+      const x = R() * W, y = R() * TH, r = (.25 + R() * .35) * Math.max(W, H);
+      const c = i % 2 ? '40,70,150' : '30,90,140';
+      for (const yy of [y, y - TH, y + TH]) { const h = g.createRadialGradient(x, yy, 0, x, yy, r); h.addColorStop(0, `rgba(${c},.10)`); h.addColorStop(1, `rgba(${c},0)`); g.fillStyle = h; g.fillRect(0, 0, W, TH); }
+    }
+    for (let i = 0; i < 900 * area; i++) { const x = R() * W; if (R() > avoidText(x)) continue; dot(g, x, R() * TH, .3 + R() * .35, .12 + R() * .3, pick()); }
+    g.lineWidth = .6;
+    for (let i = 0; i < 3; i++) { g.strokeStyle = 'rgba(190,215,255,.05)'; g.beginPath(); const y1 = R() * TH; g.moveTo(-10, y1); g.lineTo(W + 10, y1 + (R() - .5) * TH * .8); g.stroke(); }
+    // 中层：几团星团（高斯散布），像 Shopify 那种一簇一簇的
+    g = layers[1].getContext('2d');
+    const nc = Math.max(4, Math.round(6 * area));
+    for (let k = 0; k < nc; k++) {
+      const cx = R() < .7 ? (R() < .5 ? R() * W * .3 : W - R() * W * .3) : R() * W, cy = R() * TH, sx = 70 + R() * 170, sy = 50 + R() * 150, n = 380 + R() * 620;
+      for (const yy of [cy, cy - TH, cy + TH]) { const h = g.createRadialGradient(cx, yy, 0, cx, yy, Math.max(sx, sy) * 1.6); h.addColorStop(0, 'rgba(120,160,230,.07)'); h.addColorStop(1, 'rgba(120,160,230,0)'); g.fillStyle = h; g.fillRect(0, 0, W, TH); }
+      for (let i = 0; i < n; i++) { const x = cx + gauss() * sx, y = (cy + gauss() * sy + TH) % TH; if (R() > avoidText(x)) continue; dot(g, x, y, .35 + R() * .5, .22 + R() * .45, pick(), R() < .35 ? 3.4 : 0); }
+    }
+    // 近层：零散的稍大星点，带一点光晕
+    g = layers[2].getContext('2d');
+    for (let i = 0; i < 160 * area; i++) { const x = R() * W; if (R() > avoidText(x)) continue; dot(g, x, R() * TH, .6 + R() * .6, .3 + R() * .4, pick(), 4); }
+    // 亮星（实时画）+ 相邻亮星之间很淡的连线（星座）
+    stars = Array.from({ length: Math.max(8, Math.round(22 * area)) }, () => {
+      const x = R() * W; return { x: avoidText(x) < 1 && R() < .6 ? (R() < .5 ? R() * W * .2 : W - R() * W * .2) : x, y: R() * TH, L: 18 + Math.pow(R(), 2) * 70, f: 6.2832 / (4 + R() * 7), p: R() * 6.2832, c: R() < .7 ? '232,242,255' : '180,210,255', r: .9 + R() * .9 };
+    });
+    g.lineWidth = .5; g.strokeStyle = 'rgba(200,222,255,.07)';
+    stars.forEach((s, i) => { let best = null, bd = 1e9; stars.forEach((o, j) => { if (j === i) return; const d = Math.hypot(o.x - s.x, o.y - s.y); if (d < bd) { bd = d; best = o; } }); if (best && bd < 260 && i % 2) { g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(best.x, best.y); g.stroke(); } });
+  };
+  const spike = (x, y, len, w, a, c, hz) => {
+    const gr = hz ? ctx.createLinearGradient(x - len, 0, x + len, 0) : ctx.createLinearGradient(0, y - len, 0, y + len);
+    gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(.5, `rgba(${c},${a.toFixed(3)})`); gr.addColorStop(1, `rgba(${c},0)`);
+    ctx.fillStyle = gr; hz ? ctx.fillRect(x - len, y - w / 2, len * 2, w) : ctx.fillRect(x - w / 2, y - len, w, len * 2);
+  };
+  const frame = (now) => {
+    const t = (now - t0) / 1000, sy = still ? 0 : scrollY;
+    ms.sx += (ms.x - ms.sx) * .06; ms.sy += (ms.y - ms.sy) * .06;      // 鼠标视差缓动
+    ms.hot += ((ms.hotT) - ms.hot) * .08;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const off = (i) => [-ms.sx * SWAY[i], ((-(sy * SPEED[i]) - ms.sy * SWAY[i]) % TH + TH) % TH - TH];
+    layers.forEach((L, i) => {
+      const [ox, oy] = off(i);
+      ctx.globalAlpha = i === 1 ? .85 + .15 * Math.sin(t * .4) : 1;
+      for (let y = oy; y < H; y += TH) ctx.drawImage(L, ox, y);
+    });
+    ctx.globalAlpha = 1;
+    // 光标那一圈：把星层再叠一次（只在圆里），像灯照亮了附近的星
+    if (ms.hot > .01) {
+      ctx.save(); ctx.beginPath(); ctx.arc(ms.px, ms.py, 170, 0, 6.2832); ctx.clip();
+      const gl = ctx.createRadialGradient(ms.px, ms.py, 0, ms.px, ms.py, 170); gl.addColorStop(0, `rgba(120,170,255,${(.06 * ms.hot).toFixed(3)})`); gl.addColorStop(1, 'rgba(120,170,255,0)');
+      ctx.fillStyle = gl; ctx.fillRect(ms.px - 170, ms.py - 170, 340, 340);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .7 * ms.hot;
+      for (const i of [1, 2]) { const [ox, oy] = off(i); for (let y = oy; y < H; y += TH) ctx.drawImage(layers[i], ox, y); }
+      ctx.restore();
+    }
+    // 亮星：核心 + 光晕 + 横长竖短的十字芒，慢慢呼吸；靠近光标会变亮、芒变长
+    const [ox, oy] = off(2);
+    for (const s of stars) for (let y0 = oy; y0 < H + TH; y0 += TH) {
+      const x = s.x + ox, y = s.y + y0; if (y < -120 || y > H + 120) continue;
+      const tw = still ? .7 : .55 + .45 * Math.sin(t * s.f + s.p);
+      const b = ms.hot * Math.exp(-((x - ms.px) ** 2 + (y - ms.py) ** 2) / (2 * 150 * 150));
+      const a = Math.min(1, (.35 + .5 * tw) * (1 + 1.1 * b)), L = Math.min(150, s.L * (.7 + .5 * tw) * (1 + .9 * b));
+      const h = ctx.createRadialGradient(x, y, 0, x, y, 9 + 6 * b); h.addColorStop(0, `rgba(${s.c},${(a * .5).toFixed(3)})`); h.addColorStop(1, `rgba(${s.c},0)`);
+      ctx.fillStyle = h; ctx.beginPath(); ctx.arc(x, y, 9 + 6 * b, 0, 6.2832); ctx.fill();
+      spike(x, y, L, .8, a * .75, s.c, true); spike(x, y, L * .62, .8, a * .75, s.c, false);
+      ctx.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`; ctx.beginPath(); ctx.arc(x, y, s.r * .8, 0, 6.2832); ctx.fill();
+    }
+  };
+  const loop = (now) => { raf = on ? requestAnimationFrame(loop) : 0; if (now - last < 30) return; last = now; frame(now); };
+  const run = () => { on = seen && !document.hidden && !still; if (on && !raf) raf = requestAnimationFrame(loop); };
+  build(); frame(performance.now());
+  addEventListener('resize', () => { build(); frame(performance.now()); });
+  if (fine && !still) {
+    addEventListener('pointermove', (e) => { ms.x = e.clientX / W - .5; ms.y = e.clientY / H - .5; ms.px = e.clientX; ms.py = e.clientY; ms.hotT = seen ? 1 : 0; }, { passive: true });
+    document.addEventListener('pointerleave', () => { ms.hotT = 0; });
+  }
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) ms.hotT = 0; run(); }).observe(main);
+  document.addEventListener('visibilitychange', run);
 })();
 </script>
