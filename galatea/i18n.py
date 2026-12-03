@@ -128,22 +128,22 @@ T = {
  '第 3 步': ("Step 3", "ステップ 3", "3단계"),
  '第 4 步': ("Step 4", "ステップ 4", "4단계"),
  '目录': ("Contents", "目次", "목차"),
- '一尊银色与玻璃的少女雕像，头和肩已经打磨光亮，胸口以下还是没有凿开的晶体':
-   ("A silver and glass statue of a girl: head and shoulders polished, everything below the chest still uncut crystal",
-    "銀とガラスの少女像。頭と肩は磨き上げられ、胸から下はまだ彫られていない結晶のまま",
-    "은과 유리로 된 소녀상. 머리와 어깨는 반짝이게 다듬어졌고, 가슴 아래는 아직 깎지 않은 결정 그대로다"),
- '银色雕像的脸，眼睛刚刚睁开，是唯一不是金属的部分':
-   ("The face of a silver statue whose eyes have just opened — the only part of her that is not metal",
-    "目をひらいたばかりの銀の像の顔。金属でないのは、その目だけ",
-    "막 눈을 뜬 은빛 조각상의 얼굴. 금속이 아닌 곳은 그 눈뿐이다"),
+ '穿水手服的少女侧脸对着一尊裂开的石膏胸像，两人之间的远处站着发光的她，仰着头张开手臂，像刚刚醒来':
+   ("A girl in a sailor uniform faces a cracked plaster bust in profile; far off between them, a glowing version of her stands with her head thrown back and arms open, as if just waking",
+    "セーラー服の少女が、ひびの入った石膏の胸像と横顔で向き合う。そのあいだの奥に、光をまとった彼女が顔を上げ、腕をひらいて、目覚めたばかりのように立っている",
+    "세일러복 소녀가 금이 간 석고 흉상과 옆얼굴로 마주 선다. 둘 사이 저 멀리, 빛나는 그녀가 고개를 젖히고 팔을 벌린 채 막 깨어난 듯 서 있다"),
+ '两尊残缺的石膏像虚在镜头前，她从中间的缝隙里侧身回头，一道光落在她的眼睛上':
+   ("Two broken plaster busts blur in front of the lens; through the gap between them she turns and looks back, a band of light across her eye",
+    "レンズの前でぼやける、欠けた二体の石膏像。そのすき間から彼女が振り返り、ひと筋の光が目にかかる",
+    "렌즈 앞에 흐릿한 부서진 석고상 두 개. 그 틈 사이로 그녀가 몸을 돌려 돌아보고, 한 줄기 빛이 눈 위에 걸린다"),
  'Galatea 官宣图：两张脸贴在一起，左边是本色的角色，右边发着光':
    ("Galatea launch image: two faces pressed together, the character in her own colours on the left and glowing on the right",
     "Galatea 告知画像：寄り添う二つの顔。左は本来の色、右は光をまとっている",
     "Galatea 공개 이미지: 맞닿은 두 얼굴, 왼쪽은 본래 색, 오른쪽은 빛난다"),
- '两只手从画面两边伸向彼此，一只是真实的手，一只是银色雕像的手，中间悬着一颗裂开的水晶星':
-   ("Two hands reach toward each other from either side — one real, one a silver statue’s — with a cracked crystal star floating between them",
-    "左右から伸びる二つの手。ひとつは本物、ひとつは銀の像の手。そのあいだに、ひびの入った水晶の星が浮かぶ",
-    "양쪽에서 서로를 향해 뻗은 두 손. 하나는 진짜 손, 하나는 은빛 조각상의 손. 그 사이에 금이 간 수정 별이 떠 있다"),
+ '她站在一面墙前，墙上投着一尊胸像巨大的影子，影子的侧脸和她相对':
+   ("She stands before a wall that carries the huge shadow of a bust, its profile facing hers",
+    "壁の前に立つ彼女。壁には胸像の大きな影が落ち、その横顔が彼女と向き合う",
+    "벽 앞에 선 그녀. 벽에는 흉상의 거대한 그림자가 드리워 있고, 그 옆얼굴이 그녀와 마주한다"),
 }
 # 卡片 alt：「名字：做好的 3D 角色 / 确认过的设定图」
 for zh in ['花冠和长裙', '猫耳学生', '卫衣少年', '星袍法师', '美式卡通']:
