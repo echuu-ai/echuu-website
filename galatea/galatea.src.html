@@ -81,6 +81,12 @@ td .step { font: 400 12px var(--f-mono); color: var(--ink-soft); margin-right: 8
 figure { margin: 24px 0 8px; display: grid; gap: 12px; }
 figure img { width: 100%; height: auto; display: block; }
 figure.wide, .showcase.wide { width: min(1080px, calc(100vw - 32px)); margin-left: calc(50% - min(540px, 50vw - 16px)); }
+figure.art img { --fy: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%); --fx: linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%);
+  -webkit-mask-image: var(--fy), var(--fx); -webkit-mask-composite: source-in; mask-image: var(--fy), var(--fx); mask-composite: intersect; }   /* 插图上下渐隐进夜空，不留硬边 */
+/* 正文背后的星尘：固定在视口，开场在它上面盖住 */
+.dust { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.hero { z-index: 1; }
+main.body { position: relative; z-index: 1; }
 figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .results .res-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .results li { display: grid; gap: 8px; font-size: 13px; color: var(--ink-soft); }
@@ -218,6 +224,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
   <div class="fade-out" aria-hidden="true"></div>
 </section>
 
+<canvas class="dust" id="dust" aria-hidden="true"></canvas>
+
 <main class="body">
   <div class="col">
     <p class="byline">作者：Shadow（Galatea 算法工程师）、Cory（设计概念与 UX）</p>
@@ -232,7 +240,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 
     <p class="lede" id="intro">今天我们推出 Galatea。给它一张图、一句话，或者一张自拍，它会先画出 TA 的设定图。你确认之后，它再把 TA 做成一个会眨眼、说话、挥手的 3D 角色，直接带进 Echuu 的直播间。</p>
 
-    <figure class="wide">
+    <figure class="wide art">
       <img src="assets/gen/pygmalion-2.jpg" alt="穿水手服的少女侧脸对着一尊裂开的石膏胸像，两人之间的远处站着发光的她，仰着头张开手臂，像刚刚醒来" loading="lazy">
     </figure>
 
@@ -240,7 +248,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 
     <p>很多人心里也有这样一个角色：草稿本上画过几次的人，故事里写过的名字，一张拍得不太清楚的自拍。TA 一直在那里，只是还没有形状。Galatea 做的事，就是把 TA 刻出来，再让 TA 睁开眼睛。</p>
 
-    <figure>
+    <figure class="art">
       <img src="assets/gen/look-back-2.jpg" alt="两尊残缺的石膏像虚在镜头前，她从中间的缝隙里侧身回头，一道光落在她的眼睛上" loading="lazy">
     </figure>
 
@@ -306,7 +314,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 
     <p>我们喜欢这里面的意思：你和你心里的 TA，本来就是同一种东西。所以 Galatea 里的光是蓝色的、碎的、有一点过曝，像一颗星裂开时的样子。</p>
 
-    <figure class="wide">
+    <figure class="wide art">
       <img src="assets/gen/shadow-2.jpg" alt="她站在一面墙前，墙上投着一尊胸像巨大的影子，影子的侧脸和她相对" loading="lazy">
     </figure>
 
@@ -381,5 +389,50 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
   window.addEventListener('resize', update);
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('settled');
   update();
+})();
+</script>
+
+<script>
+(() => {
+  // 星尘：很细、很淡的星点在正文背后慢慢明灭，少数在最亮时闪一个小十字。离开正文或切到后台就停
+  const cv = document.getElementById('dust'), ctx = cv.getContext('2d'), main = document.querySelector('main.body');
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, dpr = 1, stars = [], on = false, raf = 0, last = 0;
+  const seed = (n) => { const x = Math.sin(n * 9301 + 49297) * 233280; return x - Math.floor(x); };
+  const build = () => {
+    dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.min(340, Math.round(W * H / 4200));
+    stars = Array.from({ length: n }, (_, i) => ({
+      x: seed(i + 1) * W, y: seed(i + 101) * H,
+      r: .4 + Math.pow(seed(i + 201), 3) * 1.0,
+      a: .22 + seed(i + 301) * .5,
+      f: (Math.PI * 2) / (3.5 + seed(i + 401) * 6.5),
+      p: seed(i + 501) * Math.PI * 2,
+      x4: seed(i + 601) < .1,
+      c: seed(i + 701) < .3 ? '170,205,255' : '226,238,255',
+    }));
+  };
+  const ray = (s, k, L, hz) => {
+    const g = hz ? ctx.createLinearGradient(s.x - L, 0, s.x + L, 0) : ctx.createLinearGradient(0, s.y - L, 0, s.y + L);
+    g.addColorStop(0, `rgba(${s.c},0)`); g.addColorStop(.5, `rgba(${s.c},${(.55 * k).toFixed(3)})`); g.addColorStop(1, `rgba(${s.c},0)`);
+    ctx.fillStyle = g; hz ? ctx.fillRect(s.x - L, s.y - .35, L * 2, .7) : ctx.fillRect(s.x - .35, s.y - L, .7, L * 2);
+  };
+  const draw = (t) => {
+    ctx.clearRect(0, 0, W, H);
+    for (const s of stars) {
+      const tw = still ? .6 : .5 + .5 * Math.sin(t * s.f + s.p);
+      ctx.fillStyle = `rgba(${s.c},${(s.a * (.25 + .75 * tw)).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill();
+      if (s.x4 && tw > .82) { const k = (tw - .82) / .18, L = 3 + 7 * k; ray(s, k, L, true); ray(s, k, L, false); }
+    }
+  };
+  const loop = (ms) => { raf = on ? requestAnimationFrame(loop) : 0; if (ms - last < 33) return; last = ms; draw(ms / 1000); };
+  const run = (v) => { on = v && !document.hidden && !still; if (on && !raf) raf = requestAnimationFrame(loop); };
+  build(); draw(0);
+  addEventListener('resize', () => { build(); draw(performance.now() / 1000); });
+  let seen = false;
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(seen); }).observe(main);
+  document.addEventListener('visibilitychange', () => run(seen));
 })();
 </script>

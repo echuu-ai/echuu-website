@@ -100,6 +100,12 @@ td .step { font: 400 12px var(--f-mono); color: var(--ink-soft); margin-right: 8
 figure { margin: 24px 0 8px; display: grid; gap: 12px; }
 figure img { width: 100%; height: auto; display: block; }
 figure.wide, .showcase.wide { width: min(1080px, calc(100vw - 32px)); margin-left: calc(50% - min(540px, 50vw - 16px)); }
+figure.art img { --fy: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%); --fx: linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%);
+  -webkit-mask-image: var(--fy), var(--fx); -webkit-mask-composite: source-in; mask-image: var(--fy), var(--fx); mask-composite: intersect; }   /* 插图上下渐隐进夜空，不留硬边 */
+/* 正文背后的星尘：固定在视口，开场在它上面盖住 */
+.dust { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.hero { z-index: 1; }
+main.body { position: relative; z-index: 1; }
 figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .results .res-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .results li { display: grid; gap: 8px; font-size: 13px; color: var(--ink-soft); }
@@ -237,6 +243,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
   <div class="fade-out" aria-hidden="true"></div>
 </section>
 
+<canvas class="dust" id="dust" aria-hidden="true"></canvas>
+
 <main class="body">
   <div class="col">
     <p class="byline">By Shadow (Galatea algorithm engineer) and Cory (design concept and UX)</p>
@@ -251,7 +259,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 
     <p class="lede" id="intro">Today we are launching Galatea. Give it a picture, a sentence or a selfie, and it first draws a character sheet. Once you approve it, Galatea turns that sheet into a 3D character that blinks, talks and waves, ready to go live in Echuu.</p>
 
-    <figure class="wide">
+    <figure class="wide art">
       <img src="assets/gen/pygmalion-2.jpg" alt="A girl in a sailor uniform faces a cracked plaster bust in profile; far off between them, a glowing version of her stands with her head thrown back and arms open, as if just waking" loading="lazy">
     </figure>
 
@@ -259,7 +267,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 
     <p>Many of us carry a character like that: someone sketched a few times in a notebook, a name from a story, a blurry selfie. They have always been there, just without a shape. Galatea carves them out, then lets them open their eyes.</p>
 
-    <figure>
+    <figure class="art">
       <img src="assets/gen/look-back-2.jpg" alt="Two broken plaster busts blur in front of the lens; through the gap between them she turns and looks back, a band of light across her eye" loading="lazy">
     </figure>
 
@@ -325,7 +333,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 
     <p>The lines say that when you cry, everyone cries with you, as if we were all dust cut from the same star shard. We like what that means: you and the character in your heart are made of the same thing. So the light in Galatea is blue, broken and a little overexposed, like a star at the moment it cracks.</p>
 
-    <figure class="wide">
+    <figure class="wide art">
       <img src="assets/gen/shadow-2.jpg" alt="She stands before a wall that carries the huge shadow of a bust, its profile facing hers" loading="lazy">
     </figure>
 
@@ -400,5 +408,50 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
   window.addEventListener('resize', update);
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('settled');
   update();
+})();
+</script>
+
+<script>
+(() => {
+  // 星尘：很细、很淡的星点在正文背后慢慢明灭，少数在最亮时闪一个小十字。离开正文或切到后台就停
+  const cv = document.getElementById('dust'), ctx = cv.getContext('2d'), main = document.querySelector('main.body');
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, dpr = 1, stars = [], on = false, raf = 0, last = 0;
+  const seed = (n) => { const x = Math.sin(n * 9301 + 49297) * 233280; return x - Math.floor(x); };
+  const build = () => {
+    dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.min(340, Math.round(W * H / 4200));
+    stars = Array.from({ length: n }, (_, i) => ({
+      x: seed(i + 1) * W, y: seed(i + 101) * H,
+      r: .4 + Math.pow(seed(i + 201), 3) * 1.0,
+      a: .22 + seed(i + 301) * .5,
+      f: (Math.PI * 2) / (3.5 + seed(i + 401) * 6.5),
+      p: seed(i + 501) * Math.PI * 2,
+      x4: seed(i + 601) < .1,
+      c: seed(i + 701) < .3 ? '170,205,255' : '226,238,255',
+    }));
+  };
+  const ray = (s, k, L, hz) => {
+    const g = hz ? ctx.createLinearGradient(s.x - L, 0, s.x + L, 0) : ctx.createLinearGradient(0, s.y - L, 0, s.y + L);
+    g.addColorStop(0, `rgba(${s.c},0)`); g.addColorStop(.5, `rgba(${s.c},${(.55 * k).toFixed(3)})`); g.addColorStop(1, `rgba(${s.c},0)`);
+    ctx.fillStyle = g; hz ? ctx.fillRect(s.x - L, s.y - .35, L * 2, .7) : ctx.fillRect(s.x - .35, s.y - L, .7, L * 2);
+  };
+  const draw = (t) => {
+    ctx.clearRect(0, 0, W, H);
+    for (const s of stars) {
+      const tw = still ? .6 : .5 + .5 * Math.sin(t * s.f + s.p);
+      ctx.fillStyle = `rgba(${s.c},${(s.a * (.25 + .75 * tw)).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill();
+      if (s.x4 && tw > .82) { const k = (tw - .82) / .18, L = 3 + 7 * k; ray(s, k, L, true); ray(s, k, L, false); }
+    }
+  };
+  const loop = (ms) => { raf = on ? requestAnimationFrame(loop) : 0; if (ms - last < 33) return; last = ms; draw(ms / 1000); };
+  const run = (v) => { on = v && !document.hidden && !still; if (on && !raf) raf = requestAnimationFrame(loop); };
+  build(); draw(0);
+  addEventListener('resize', () => { build(); draw(performance.now() / 1000); });
+  let seen = false;
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(seen); }).observe(main);
+  document.addEventListener('visibilitychange', () => run(seen));
 })();
 </script>
