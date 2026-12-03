@@ -863,7 +863,10 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       const sk = enc.u.sheet.value ? ease((p - .505) / .05) * (1 - ease((p - .62) / .03)) : 0, sa = E.sheetAsp || 2.03;
       let sw, sx, sy;
       if (W / H >= .9) { sw = Math.min(W * .58, H * .72 * sa); sx = W * .67 - sw / 2; sy = H * .48 - sw / sa / 2; }
-      else { sw = W * .94; sx = W * .03; sy = H * .30 - sw / sa / 2; }
+      else {                                                     // 竖屏：三视图放大到比屏宽，随滚动从正面慢慢移到背面
+        sw = Math.min(W * 1.45, H * .42 * sa); const k = ease((p - .515) / .1);
+        sx = lerp(W * .04, W * .96 - sw, k); sy = H * .29 - sw / sa / 2;
+      }
       e.sheetK.value = sk; e.sheetR.value.set(sx, sy, sw, sw / sa); e.time.value = t;
       run(enc, RT.A);
       // 星碎：在两只手中间，第 3 步之前一直在

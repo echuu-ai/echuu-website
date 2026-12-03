@@ -189,6 +189,26 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .index div.on { color: #fff; }
 .step-card .rn { font-family: var(--f-title); font-weight: 400; font-size: clamp(84px, 9vw, 140px); line-height: .8; color: #fff; -webkit-text-stroke: .012em #fff; margin-bottom: 4px; }
 .step-card h3 { font-size: clamp(30px, 3.4vw, 46px); letter-spacing: .01em; }
+/* 第 1 步的输入：三张参考图 + 一句描述，跟着卡片出现（玻璃、12px 圆角，同全站按钮/输入框规范） */
+.compose { display: grid; gap: 10px; margin-top: 6px; }
+.compose .refs { display: flex; gap: 8px; }
+.compose .refs img { width: 72px; height: 90px; object-fit: cover; border-radius: 12px; border: 1px solid rgba(255,255,255,.55); opacity: 0; transform: translateY(10px) scale(.96); transition: opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1); }
+.compose .refs img:nth-child(2) { transition-delay: .12s; } .compose .refs img:nth-child(3) { transition-delay: .24s; }
+.compose.play .refs img { opacity: 1; transform: none; }
+.compose .field { display: flex; align-items: center; height: 44px; padding: 0 12px 0 16px; border-radius: 12px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 15px; color: #fff; white-space: nowrap; overflow: hidden; }
+.compose .tw { display: flex; align-items: center; flex: 1; min-width: 0; overflow: hidden; }
+.compose .typed { flex: none; }
+.compose .caret { width: 1px; height: 18px; margin-left: 2px; background: #fff; animation: caret 1s steps(1) infinite; flex: none; }
+.compose .cam { width: 20px; height: 20px; margin-left: auto; padding-left: 10px; box-sizing: content-box; color: rgba(255,255,255,.8); flex: none; }
+@keyframes caret { 50% { opacity: 0; } }
+@media (max-width: 700px), (max-aspect-ratio: 9/10) {
+  .compose { grid-template-columns: auto 1fr; align-items: center; gap: 8px; margin-top: 2px; }
+  .compose .refs { gap: 4px; } .compose .refs img { width: 36px; height: 45px; border-radius: 8px; }
+  .compose .field { height: 40px; padding: 0 10px 0 12px; font-size: 13px; } .compose .cam { width: 18px; height: 18px; padding-left: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .compose .refs img { transition: none; opacity: 1; transform: none; } .compose .caret { animation: none; } }
+/* 开场结束处渐隐成透明，正文后面的星空从下面透上来，不留一条硬边 */
+.hero { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 55vh), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 55vh), transparent); }
 .fade-out { position: absolute; left: 0; right: 0; bottom: 0; height: 70vh; z-index: 4; pointer-events: none;
   background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 0%, transparent), color-mix(in srgb, var(--paper) 18%, transparent) 35%, color-mix(in srgb, var(--paper) 70%, transparent) 70%, var(--paper)); }
 @media (min-width: 701px) and (min-aspect-ratio: 9/10) { .rail { display: none; } }
@@ -233,6 +253,11 @@ html.rv .col > .rvi.in { opacity: 1; transform: none; }
         <span class="rn" aria-hidden="true">I</span><span class="no">01 / 04</span><h3>Give a reference</h3>
         <p class="say">Show a picture, or describe who you imagine.</p>
         <p class="do">Upload up to 3 reference images, write a line like “short blue hair, white wings”, or take a selfie. On the left is your reference; on the right, the character who has no shape yet.</p>
+        <div class="compose" id="compose" aria-hidden="true">
+          <div class="refs"><img src="assets/web/ref-1.jpg" alt=""><img src="assets/web/ref-2.jpg" alt=""><img src="assets/web/ref-3.jpg" alt=""></div>
+          <div class="field"><span class="tw" id="tw"><span class="typed" id="typed">Long dark-brown hair, sailor uniform, white knee socks</span><span class="caret"></span></span>
+            <svg class="cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></div>
+        </div>
       </section>
       <section class="step-card" aria-label="Step 2">
         <span class="rn" aria-hidden="true">II</span><span class="no">02 / 04</span><h3>Confirm the images</h3>
@@ -622,5 +647,22 @@ html.rv .col > .rvi.in { opacity: 1; transform: none; }
       }
     });
   }, { passive: true });
+})();
+</script>
+
+<script>
+(() => {
+  // 第 1 步：卡片出现时参考图依次落下，描述一个字一个字打出来；离开后复位，回来再放一次
+  const box = document.getElementById('compose'), typed = document.getElementById('typed'), tw = document.getElementById('tw'); if (!box) return;
+  const card = box.closest('.step-card'), full = typed.textContent, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still) { box.classList.add('play'); return; }
+  typed.textContent = '';
+  let on = false, tm = 0;
+  const type = (i) => { typed.textContent = [...full].slice(0, i).join(''); tw.scrollLeft = tw.scrollWidth; if (i < [...full].length) tm = setTimeout(() => type(i + 1), 85); };
+  new MutationObserver(() => {
+    const o = parseFloat(card.style.getPropertyValue('--o')) || 0;
+    if (!on && o > .6) { on = true; box.classList.add('play'); clearTimeout(tm); tm = setTimeout(() => type(1), 650); }
+    else if (on && o < .05) { on = false; box.classList.remove('play'); clearTimeout(tm); typed.textContent = ''; }
+  }).observe(card, { attributes: true, attributeFilter: ['style'] });
 })();
 </script>
