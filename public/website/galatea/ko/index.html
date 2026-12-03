@@ -208,9 +208,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 }
 @media (prefers-reduced-motion: reduce) { .compose .refs img { transition: none; opacity: 1; transform: none; } .compose .caret { animation: none; } }
 /* 开场结束处渐隐成透明，正文后面的星空从下面透上来，不留一条硬边 */
-.hero { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 55vh), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 55vh), transparent); }
-.fade-out { position: absolute; left: 0; right: 0; bottom: 0; height: 70vh; z-index: 4; pointer-events: none;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 0%, transparent), color-mix(in srgb, var(--paper) 18%, transparent) 35%, color-mix(in srgb, var(--paper) 70%, transparent) 70%, var(--paper)); }
+/* 遮罩只加在一屏高的 stage 上（iOS Safari 对 640vh 的整段 hero 加遮罩会失效，露出一条硬边），渐隐程度由滚动脚本给 */
+.hero { background: transparent; }
 @media (min-width: 701px) and (min-aspect-ratio: 9/10) { .rail { display: none; } }
 @media (max-width: 700px), (max-aspect-ratio: 9/10) { .index { display: none; } .step-card .rn { font-size: 64px; } .step-card h3 { font-size: 28px; } }
 @media (prefers-reduced-motion: reduce) { .title, .scrim, .brand, .scroll-hint { transition: none; } }
@@ -280,7 +279,6 @@ html.rv .col > .rvi.in { opacity: 1; transform: none; }
     <nav class="index" id="index" aria-hidden="true"><span class="ttl">Galatea</span><div>참고를 보여주세요<b>I</b></div><div>캐릭터 이미지 확인<b>II</b></div><div>움직여 보기<b>III</b></div><div>사용 시작<b>IV</b></div></nav>
     <div class="rail" id="rail" aria-hidden="true"><span>1 참고</span><span>2 확인</span><span>3 움직임</span><span>4 사용</span></div>
   </div>
-  <div class="fade-out" aria-hidden="true"></div>
 </section>
 
 <canvas class="dust" id="dust" aria-hidden="true"></canvas>
@@ -420,7 +418,8 @@ html.rv .col > .rvi.in { opacity: 1; transform: none; }
   const STEPS = [[.34, .48], [.50, .63], [.66, .80], [.84, 1.01]];
   const root = document.documentElement;
   const clamp = (x) => Math.min(1, Math.max(0, x)), ease = (x) => x * x * (3 - 2 * x);
-  let raf = 0;
+  let raf = 0, lastF = -1;
+  const stage = hero.querySelector('.stage');
   const update = () => {
     raf = 0;
     const p = clamp(window.scrollY / Math.max(1, hero.offsetHeight - window.innerHeight));
@@ -443,6 +442,14 @@ html.rv .col > .rvi.in { opacity: 1; transform: none; }
     const band = ease(clamp((p - 0.32) / 0.02)) * (1 - ease(clamp((p - 0.985) / 0.015)));
     sscrim.style.setProperty('--s', Math.max(any * .95, 0).toFixed(3)); railBox.style.setProperty('--s', band.toFixed(3)); idxBox.style.setProperty('--s', band.toFixed(3));
     root.style.setProperty('--scrim-o', String(1 - clamp(p / 0.06)));
+    // 开场最后半屏：stage 下半截慢慢变透明，正文的星空从下面透上来；stage 开始上移时已经全透
+    const vh = window.innerHeight, f = ease(clamp((1.6 * vh - hero.getBoundingClientRect().bottom) / (.6 * vh)));
+    const fk = Math.round(f * 50) / 50;
+    if (fk !== lastF) {
+      lastF = fk;
+      const m = fk ? `linear-gradient(to bottom, #000 ${(70 - 40 * fk).toFixed(1)}%, rgba(0,0,0,${(1 - fk).toFixed(2)}) 100%)` : 'none';
+      stage.style.webkitMaskImage = m; stage.style.maskImage = m;
+    }
   };
   window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
   window.addEventListener('resize', update);
@@ -602,7 +609,7 @@ html.rv .col > .rvi.in { opacity: 1; transform: none; }
     addEventListener('pointermove', (e) => { ms.x = e.clientX / W - .5; ms.y = e.clientY / H - .5; ms.px = e.clientX; ms.py = e.clientY; ms.hotT = seen ? 1 : 0; }, { passive: true });
     document.addEventListener('pointerleave', () => { ms.hotT = 0; });
   }
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) ms.hotT = 0; run(); }).observe(main);
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) ms.hotT = 0; run(); }, { rootMargin: '0px 0px 100% 0px' }).observe(main);   // 提前一屏开始画，开场渐隐时星空已经在
   document.addEventListener('visibilitychange', run);
 })();
 </script>
