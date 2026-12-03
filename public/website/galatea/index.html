@@ -51,12 +51,6 @@ body { background: var(--paper); color: var(--ink); font-family: var(--f-serif);
 .no-webgl .stage .fallback img { filter: none; transform: none; } .no-webgl .stage canvas { display: none; }
 .loadbar { position: absolute; z-index: 3; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); transform: translateX(-50%); display: flex; gap: 8px; font: 500 11px/1 var(--f-mono); letter-spacing: .16em; color: #cfe6ff; transition: opacity .6s ease; }
 .scene-ready .loadbar, .no-webgl .loadbar { opacity: 0; }
-.skip { position: absolute; z-index: 3; right: max(24px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); font: 500 12px/1 var(--f-mono); letter-spacing: .12em; color: #e8f2ff; text-decoration: none; padding: 9px 14px; border: 1px solid rgba(232,242,255,.4); border-radius: 999px; white-space: nowrap; opacity: var(--hint-o, 1); }
-.skip:hover { background: rgba(232,242,255,.12); }
-.poke { position: absolute; z-index: 2; left: 50%; top: calc(58% + 13vh); transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .16em; color: #cfe6ff; white-space: nowrap; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
-.settled .poke { opacity: calc(var(--hint-o, 1) * .85); } .poked .poke { opacity: 0 !important; }
-@media (max-aspect-ratio: 3/4) { .poke { top: calc(44% + 11vh); } }
-@media (max-width: 700px) { .skip { top: calc(env(safe-area-inset-top, 0px) + 66px); bottom: auto; } }
 .stage canvas { opacity: 0; transition: opacity 1.2s ease; } .stage canvas.ready { opacity: 1; }
 /* 文字：等开场停稳（两人睁眼、眨完眼）再出现；放左下，下面一层很淡的夜色，画面本身往下变暗，不用投影 */
 .scrim { position: absolute; inset: auto 0 0 0; height: 46%; background: linear-gradient(to top, rgba(4,6,18,.78), rgba(4,6,18,.35) 45%, rgba(4,6,18,0)); opacity: 0; transition: opacity 1.6s ease; pointer-events: none; }
@@ -197,6 +191,23 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 @media (min-width: 701px) and (min-aspect-ratio: 9/10) { .rail { display: none; } }
 @media (max-width: 700px), (max-aspect-ratio: 9/10) { .index { display: none; } .step-card .rn { font-size: 64px; } .step-card h3 { font-size: 28px; } }
 @media (prefers-reduced-motion: reduce) { .title, .scrim, .brand, .scroll-hint { transition: none; } }
+
+/* ---------- 阅读手感：不加线，只让字和光、和光标有一点关系 ---------- */
+::selection { background: rgba(111,200,255,.28); color: #fff; }
+.col a { text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent); transition: text-underline-offset .35s ease, text-decoration-color .35s ease; }
+.col a:hover { text-underline-offset: 6px; text-decoration-color: var(--accent); }
+/* 标题：一道星光从字上扫过；之后跟着光标左右走 */
+.col h2 { background: linear-gradient(100deg, var(--ink) 0 40%, #ffffff 46%, #cfeeff 50%, #ffffff 54%, var(--ink) 60% 100%) no-repeat; background-size: 300% 100%; background-position: var(--sx, 100%) 0;
+  -webkit-background-clip: text; background-clip: text; color: transparent; transition: background-position .9s cubic-bezier(.2,.7,.2,1); }
+.col h2.sweep { animation: h2sweep 2s cubic-bezier(.3,.6,.2,1) .15s both; }
+@keyframes h2sweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+/* 滚动进入：一段一段浮上来，只发生一次 */
+html.rv .col > .rvi { opacity: 0; transform: translateY(14px); transition: opacity 1s cubic-bezier(.2,.7,.2,1), transform 1s cubic-bezier(.2,.7,.2,1); }
+html.rv .col > .rvi.in { opacity: 1; transform: none; }
+/* 阅读焦点：光标停在哪段，哪段亮着，其余稍稍退后 */
+.col :is(p, dt, dd) { transition: color .6s ease; }
+.col.focus > p:not(.on):not(.cta):not(.byline), .col.focus .faq :is(dt, dd):not(.on), .col.focus .quote:not(.on) p { color: color-mix(in srgb, var(--ink) 58%, var(--paper)); }
+@media (prefers-reduced-motion: reduce) { .col h2 { transition: none; } .col h2.sweep { animation: none; } }
 </style>
 
 <section class="hero" id="top" aria-label="Galatea">
@@ -237,8 +248,6 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
     </div>
     <nav class="index" id="index" aria-hidden="true"><span class="ttl">Galatea</span><div>给个参考<b>I</b></div><div>角色图像确认<b>II</b></div><div>试试动作<b>III</b></div><div>开始使用<b>IV</b></div></nav>
     <div class="rail" id="rail" aria-hidden="true"><span>1 参考</span><span>2 确认</span><span>3 动作</span><span>4 使用</span></div>
-    <p class="poke" id="poke">点一下中间的星星</p>
-    <a class="skip" href="/website/galatea/#intro">跳到正文 ↓</a>
   </div>
   <div class="fade-out" aria-hidden="true"></div>
 </section>
@@ -517,5 +526,50 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
   }
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) ms.hotT = 0; run(); }).observe(main);
   document.addEventListener('visibilitychange', run);
+})();
+</script>
+
+<script>
+(() => {
+  // 阅读手感：段落浮现、光标所在段落亮着、标题上的星光
+  const col = document.querySelector('main.body .col'); if (!col) return;
+  const root = document.documentElement;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(pointer: fine)').matches;
+  const hs = [...col.querySelectorAll(':scope > h2')];
+  if (!still && 'IntersectionObserver' in window) {
+    const kids = [...col.children].filter((e) => e.matches('p:not(.byline), h2, blockquote, figure, dl, .table-wrap, section, div:not(.foot)'));
+    kids.forEach((k) => k.classList.add('rvi')); root.classList.add('rv');
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return; const el = e.target; el.classList.add('in'); io.unobserve(el);
+      if (el.tagName === 'H2') { el.classList.add('sweep'); el.addEventListener('animationend', () => el.classList.remove('sweep'), { once: true }); }
+    }), { rootMargin: '0px 0px -6% 0px' });
+    kids.forEach((k) => io.observe(k));
+  }
+  if (!fine || still) return;
+  const units = [...col.querySelectorAll(':scope > p:not(.byline):not(.cta), :scope > .quote, .faq dt, .faq dd')];
+  let cur = null, tm = 0;
+  const set = (el) => {
+    clearTimeout(tm); if (el === cur) return;
+    if (!el) { tm = setTimeout(() => { units.forEach((u) => u.classList.remove('on')); cur = null; col.classList.remove('focus'); }, 260); return; }
+    units.forEach((u) => u.classList.remove('on')); cur = el; el.classList.add('on');
+    const pair = el.tagName === 'DT' ? el.nextElementSibling : el.tagName === 'DD' ? el.previousElementSibling : null;
+    if (pair) pair.classList.add('on');
+    col.classList.add('focus');
+  };
+  col.addEventListener('pointerover', (e) => set(units.find((u) => u.contains(e.target)) || null));
+  col.addEventListener('pointerleave', () => set(null));
+  let raf = 0, px = 0, py = 0;
+  addEventListener('pointermove', (e) => {
+    px = e.clientX; py = e.clientY; if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      for (const h of hs) {
+        if (h.classList.contains('sweep')) continue;
+        const r = h.getBoundingClientRect(), near = py > r.top - 140 && py < r.bottom + 140;
+        const f = Math.min(1.2, Math.max(-.2, (px - r.left) / Math.max(1, r.width)));
+        h.style.setProperty('--sx', near ? (((1.5 - f) / 2) * 100).toFixed(1) + '%' : '100%');
+      }
+    });
+  }, { passive: true });
 })();
 </script>
