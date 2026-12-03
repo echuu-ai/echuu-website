@@ -100,7 +100,7 @@ T = {
     "告知画像は、ひとりのキャラクターの二つの面。左は描かれたあとの姿、右はまだ形のなかったころの光です。",
     "공개 이미지는 한 캐릭터의 두 얼굴입니다. 왼쪽은 그려진 뒤의 모습, 오른쪽은 아직 형태가 없던 때의 빛입니다."),
  '开场里两只手之间的那颗星，叫星碎。这个名字，和 Galatea 整套视觉的气质，都来自 yeule 的《电子脉络》：':
-   ("The star between the two hands at the top is called a Star Shard. Both the name and the look of Galatea come from yeule’s 《电子脉络》, quoted here in the Chinese we work from:",
+   ("The star between the two hands at the top is called a Star Shard. Both the name and the look of Galatea come from 《电子脉络》 by yeule. We quote it here in the Chinese we work from:",
     "冒頭で二つの手のあいだにある星は「星のかけら」。この名前も Galatea のビジュアルの空気も、yeule の《电子脉络》から来ています。私たちが手元に置いている中国語訳のまま引用します。",
     "처음에 두 손 사이에 있던 별을 ‘별 조각’이라고 부릅니다. 이 이름과 Galatea 전체의 분위기는 yeule의 《电子脉络》에서 왔습니다. 우리가 곁에 두는 중국어 번역 그대로 인용합니다."),
  '我们喜欢这里面的意思：你和你心里的 TA，本来就是同一种东西。所以 Galatea 里的光是蓝色的、碎的、有一点过曝，像一颗星裂开时的样子。':

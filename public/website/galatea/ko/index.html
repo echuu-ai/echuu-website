@@ -234,6 +234,14 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 /* 滚动进入：一段一段浮上来，只发生一次 */
 html.rv .col > .rvi { opacity: 0; transform: translateY(14px); transition: opacity 1s cubic-bezier(.2,.7,.2,1), transform 1s cubic-bezier(.2,.7,.2,1); }
 html.rv .col > .rvi.in { opacity: 1; transform: none; }
+/* 像读童话：段落一行一行写出来；引文一个字一个字浮现，带一点微光 */
+html.tell .col > p.tl:not(.told) { -webkit-mask: linear-gradient(#000, #000) 0 0 / 100% var(--ly, 0px) no-repeat, linear-gradient(to right, #000 calc(var(--lx, 0%) - 14%), transparent var(--lx, 0%)) 0 var(--ly, 0px) / 100% var(--lh, 2em) no-repeat;
+  mask: linear-gradient(#000, #000) 0 0 / 100% var(--ly, 0px) no-repeat, linear-gradient(to right, #000 calc(var(--lx, 0%) - 14%), transparent var(--lx, 0%)) 0 var(--ly, 0px) / 100% var(--lh, 2em) no-repeat; }
+html.tell .quote .ch { display: inline-block; opacity: 0; filter: blur(5px); transform: translateY(.18em); text-shadow: 0 0 14px rgba(170, 215, 255, .95);
+  }
+html.tell .quote.told .ch { opacity: 1; filter: none; transform: none; text-shadow: 0 0 0 rgba(170, 215, 255, 0);
+  transition: opacity .9s ease, filter 1.2s ease, transform 1.2s cubic-bezier(.2,.7,.2,1), text-shadow 2.4s ease; transition-delay: calc(var(--d) * 1ms); }
+html.tell .quote cite { opacity: 0; } html.tell .quote.told cite { opacity: 1; transition: opacity 1.4s ease var(--cd, 0ms); }
 /* 阅读焦点：光标停在哪段，哪段亮着，其余稍稍退后 */
 .col :is(p, dt, dd) { transition: color .6s ease; }
 .col.focus > p:not(.on):not(.cta):not(.byline), .col.focus .faq :is(dt, dd):not(.on), .col.focus .quote:not(.on) p { color: color-mix(in srgb, var(--ink) 58%, var(--paper)); }
@@ -629,13 +637,50 @@ html.rv .col > .rvi.in { opacity: 1; transform: none; }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(pointer: fine)').matches;
   const hs = [...col.querySelectorAll(':scope > h2')];
   if (!still && 'IntersectionObserver' in window) {
-    const kids = [...col.children].filter((e) => e.matches('p:not(.byline), h2, blockquote, figure, dl, .table-wrap, section, div:not(.foot)'));
+    const kids = [...col.children].filter((e) => e.matches('h2, figure, dl, .table-wrap, section, div:not(.foot)'));
     kids.forEach((k) => k.classList.add('rvi')); root.classList.add('rv');
     const io = new IntersectionObserver((es) => es.forEach((e) => {
       if (!e.isIntersecting) return; const el = e.target; el.classList.add('in'); io.unobserve(el);
       if (el.tagName === 'H2') { el.classList.add('sweep'); el.addEventListener('animationend', () => el.classList.remove('sweep'), { once: true }); }
     }), { rootMargin: '0px 0px -6% 0px' });
     kids.forEach((k) => io.observe(k));
+    // 段落和引文：进到屏幕里排队，一段写完再写下一段；已经滚过去的直接显示
+    const tells = [...col.querySelectorAll(':scope > p:not(.byline):not(.cta), :scope > .quote')];
+    root.classList.add('tell');
+    tells.forEach((el) => {
+      if (!el.classList.contains('quote')) { el.classList.add('tl'); return; }
+      let d = 0, cd = 0;
+      el.querySelectorAll('p').forEach((p) => {
+        const parts = []; let line = 0, k = 0;
+        p.childNodes.forEach((n) => {
+          if (n.nodeName === 'BR') { parts.push(n); line++; k = 0; return; }
+          if (n.nodeType !== 3) { parts.push(n); return; }
+          for (const c of n.textContent) { if (!c.trim()) { parts.push(document.createTextNode(c)); continue; } const s = document.createElement('span'); s.className = 'ch'; s.textContent = c; d = line * 1500 + k * 70; s.style.setProperty('--d', d); parts.push(s); k++; }
+        });
+        p.setAttribute('aria-label', p.textContent); p.replaceChildren(...parts); cd = d + 900;
+      });
+      el.style.setProperty('--cd', cd + 'ms'); el.dataset.dur = cd + 600;
+    });
+    const q = []; let busy = false;
+    const show = (el) => { el.classList.add('told'); el.style.removeProperty('--ly'); };
+    const next = () => {
+      if (busy) return; const el = q.shift(); if (!el) return;
+      if (el.getBoundingClientRect().bottom < innerHeight * .25) { show(el); next(); return; }   // 滚过头了，不让人等
+      busy = true;
+      if (el.classList.contains('quote')) { el.classList.add('told'); setTimeout(() => { busy = false; next(); }, +el.dataset.dur * .55); return; }
+      const lh = parseFloat(getComputedStyle(el).lineHeight) || 32, n = Math.max(1, Math.round(el.clientHeight / lh)), per = q.length > 2 ? 230 : 420, t0 = performance.now();
+      el.style.setProperty('--lh', lh + 'px');
+      const f = (now) => {
+        const k = (now - t0) / per, i = Math.floor(k);
+        if (i >= n) { show(el); busy = false; next(); return; }
+        const x = k - i, e = 1 - Math.pow(1 - x, 2);
+        el.style.setProperty('--ly', (i * lh) + 'px'); el.style.setProperty('--lx', (e * 118).toFixed(1) + '%');
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    };
+    const to = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; to.unobserve(e.target); q.push(e.target); q.sort((a, b) => tells.indexOf(a) - tells.indexOf(b)); next(); }), { rootMargin: '0px 0px -12% 0px' });
+    tells.forEach((el) => to.observe(el));
   }
   if (!fine || still) return;
   const units = [...col.querySelectorAll(':scope > p:not(.byline):not(.cta), :scope > .quote, .faq dt, .faq dd')];
@@ -903,7 +948,7 @@ gl_FragColor=vec4(col*a,a);}`;
     if (it.gl) new IntersectionObserver(([e]) => { it.on = e.isIntersecting; kick(); }, { rootMargin: '120px' }).observe(fig);
   };
   let raf = 0, mx = 0, my = 0, lastY = scrollY, spread = 0, t0 = performance.now(), lastT = t0;
-  const goal = (it) => { if (still) return 1; const r = it.img.getBoundingClientRect(), vh = innerHeight; return Math.max(0, Math.min(1, (vh * .98 - r.top) / (vh * .5))); };   // 图顶到屏幕下沿开始聚，走到屏幕中间聚齐
+  const goal = (it) => { if (still) return 1; const r = it.img.getBoundingClientRect(), vh = innerHeight, c = r.top + Math.min(r.height, vh) / 2; return Math.max(0, Math.min(1, (vh * 1.02 - c) / (vh * .55))); };   // 图的中心到屏幕下沿才开始聚，读到图跟前（中心到屏幕中间偏上）才聚齐
   const drawItem = (it, T, damp) => {
     const gl = it.gl;
     if (damp > 0 && it.mm) {                                   // 残影：上一帧压暗，再和这一帧取亮
@@ -924,6 +969,7 @@ gl_FragColor=vec4(col*a,a);}`;
       if (!it.ready || !it.on) continue;
       const fd = it.fd;
       { const g = goal(it); it.A += (g - it.A) * Math.min(1, dt * 5); if (Math.abs(g - it.A) < .003) it.A = g; }
+      if (it.A > .04 && !it.chimed) { it.chimed = true; dispatchEvent(new Event('galatea:gather')); } else if (it.A === 0) it.chimed = false;   // 给声音用
       if (it.dimg) {                                              // 视差目标：鼠标离屏幕中心多远 + 图离屏幕中心多远（滚动）
         const r = it.img.getBoundingClientRect(), sc = Math.max(-1, Math.min(1, (r.top + r.height / 2 - innerHeight / 2) / innerHeight));
         const tx = mx * PM, ty = my * PM + sc * PS, kk = Math.min(1, dt * 3.5);
@@ -945,7 +991,7 @@ gl_FragColor=vec4(col*a,a);}`;
       if (it.lx > -1e3) {
         const dtm = Math.max(.008, (t - it.lt) / 1000), k = Math.min(1, 2600 / (Math.hypot(x - it.lx, y - it.ly) / dtm + 1e-3));
         it.fd.spl.push([it.lx, it.ly, x, y, (x - it.lx) / dtm * k, (y - it.ly) / dtm * k]);
-        it.fd.live = true;
+        it.fd.live = true; if (Math.hypot(x - it.lx, y - it.ly) > 6) dispatchEvent(new Event('galatea:stir'));
       }
       it.lx = x; it.ly = y; it.lt = t;
     }
@@ -958,6 +1004,68 @@ gl_FragColor=vec4(col*a,a);}`;
   figs.forEach(init);
   let rt = 0;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => items.forEach((it) => { if (it.gl) { it.ready = build(it); if (it.ready) drawItem(it, (performance.now() - t0) / 1000, 0); } else baseMask(it); }), 200); });
+})();
+</script>
+
+<script>
+(() => {
+  // 声音：冰晶般的星碎轻响、风、很轻的呼吸，全部现场合成，不加载音频文件。
+  // 浏览器要求先有一次点击/触摸/按键才能出声，所以在第一次交互时淡入；切走页面时暂停。
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  let ctx = null, master = null, wet = null, windG = null, gust = 0, lastY = scrollY;
+  const noise = (sec) => { const b = ctx.createBuffer(2, ctx.sampleRate * sec, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let p = 0; for (let i = 0; i < d.length; i++) { p = p * .6 + (Math.random() * 2 - 1) * .4; d[i] = p; } } return b; };   // 稍偏暗的噪声
+  const loopSrc = (buf) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(ctx.currentTime + Math.random()); return s; };
+  const lfo = (hz, depth, target, offset) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = hz; g.gain.value = depth; o.connect(g).connect(target); o.start(); if (offset != null) target.value = offset; };
+  const start = () => {
+    if (ctx) { ctx.resume(); return; }
+    ctx = new AC(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    master.gain.setTargetAtTime(.9, ctx.currentTime + .2, 2.2);
+    // 混响：一段衰减的噪声当作空间
+    const rv = ctx.createConvolver(), ir = ctx.createBuffer(2, ctx.sampleRate * 3.2, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
+    rv.buffer = ir; wet = ctx.createGain(); wet.gain.value = .55; wet.connect(rv).connect(master);
+    const nb = noise(6);
+    // 风：两层带通噪声，中心频率和音量慢慢起伏，左右各一层；滚动时风大一点
+    windG = ctx.createGain(); windG.gain.value = .05; windG.connect(master); windG.connect(wet);
+    [[-.6, .07, .045], [.6, .045, .06]].forEach(([pan, r1, r2]) => {
+      const s = loopSrc(nb), bp = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner();
+      bp.type = 'bandpass'; bp.Q.value = .8; lfo(r1, 260, bp.frequency, 520); g.gain.value = .6; lfo(r2, .4, g.gain);
+      p.pan.value = pan; s.connect(bp).connect(g).connect(p).connect(windG);
+    });
+    // 呼吸：吸 1.8 秒、停一下、呼 2.6 秒，很轻
+    const bs = loopSrc(nb), bf = ctx.createBiquadFilter(), bl = ctx.createBiquadFilter(), bg = ctx.createGain();
+    bf.type = 'bandpass'; bf.frequency.value = 900; bf.Q.value = 1.1; bl.type = 'lowpass'; bl.frequency.value = 2200; bg.gain.value = 0;
+    bs.connect(bf).connect(bl).connect(bg).connect(master); bg.connect(wet);
+    const breathe = () => {
+      if (!ctx) return; const t = ctx.currentTime + .05;
+      bg.gain.cancelScheduledValues(t); bg.gain.setValueAtTime(0, t);
+      bg.gain.linearRampToValueAtTime(.05, t + 1.6); bg.gain.linearRampToValueAtTime(.02, t + 1.9);
+      bf.frequency.setValueAtTime(1100, t); bf.frequency.linearRampToValueAtTime(800, t + 1.9);
+      bg.gain.linearRampToValueAtTime(.035, t + 2.3); bf.frequency.linearRampToValueAtTime(650, t + 4.4); bg.gain.linearRampToValueAtTime(0, t + 4.6);
+      setTimeout(breathe, 6200 + Math.random() * 1800);
+    };
+    setTimeout(breathe, 2500);
+    // 星碎：零星几声冰晶般的轻响
+    const idle = () => { if (ctx && ctx.state === 'running') tink(.5 + Math.random() * .5); setTimeout(idle, 900 + Math.random() * 2600); };
+    setTimeout(idle, 1200);
+    rmGate();
+  };
+  const SC = [0, 2, 4, 7, 9, 12, 14, 16, 19];                    // 五声音阶，听起来不刺
+  const tink = (v = 1) => {
+    if (!ctx || ctx.state !== 'running') return;
+    const t = ctx.currentTime + .01, f = 1568 * Math.pow(2, SC[Math.random() * SC.length | 0] / 12), d = .7 + Math.random() * 1.4;
+    const p = ctx.createStereoPanner(), g = ctx.createGain(); p.pan.value = Math.random() * 1.6 - .8; g.connect(p); p.connect(master); p.connect(wet);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.045 * v, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    [[1, 1], [2.76, .35], [5.4, .12]].forEach(([m, a]) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = f * m; og.gain.value = a; o.connect(og).connect(g); o.start(t); o.stop(t + d + .05); });   // 不成谐波的泛音，像玻璃/冰
+  };
+  const shower = (n, spread) => { for (let i = 0; i < n; i++) setTimeout(() => tink(.4 + Math.random() * .6), Math.random() * spread); };
+  addEventListener('galatea:gather', () => shower(7, 1400));     // 插图聚拢时一串碎响
+  let st = 0; addEventListener('galatea:stir', () => { const n = performance.now(); if (n - st > 140) { st = n; tink(.35); } });
+  addEventListener('scroll', () => { if (!ctx || !windG) return; const y = scrollY, v = Math.min(1, Math.abs(y - lastY) / 80); lastY = y; gust = Math.max(gust, v); windG.gain.setTargetAtTime(.05 + gust * .07, ctx.currentTime, .4); gust *= .85; }, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
+  const ev = ['pointerdown', 'keydown', 'touchend'];
+  const rmGate = () => ev.forEach((e) => removeEventListener(e, start, true));
+  ev.forEach((e) => addEventListener(e, start, true));
 })();
 </script>
 </script>
