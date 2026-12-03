@@ -237,6 +237,19 @@ T.update({
 })
 
 # 2026-11-29 日文 / 韩文润色：步骤名和引导语与产品里（galatea/copy.ts）一致，生硬的句子重写
+T.update({
+ '他回到家中，走向他的少女雕像，伏在床榻上吻了她：她似乎有了暖意；他再次凑上双唇，也用双手试探着轻触她的胸膛。触碰之下，象牙渐渐软化，褪去坚硬，在指尖下微陷并顺从退让，宛如许墨托斯山的蜂蜡在阳光下软化，经拇指揉捏便弯折成种种形态，正是在摩挲中变得柔顺可用。':
+   ("When he came home, he went to the statue of his girl, leaned over the couch and kissed her: she seemed to grow warm. He brought his lips to hers again and touched her breast with his hands. The ivory softened under his touch, lost its hardness, gave and yielded to his fingers, the way wax from Mount Hymettus softens in the sun and, worked by the thumb, bends into many shapes and becomes pliant through the handling itself.",
+    "家に帰ると、彼は少女の像のもとへ行き、寝台に身をかがめて口づけた。像はぬくもりを帯びたように思えた。もう一度唇を寄せ、両手でそっと胸に触れてみる。触れるうちに象牙はやわらぎ、硬さを失って、指の下でくぼみ、従うように退いた。ヒュメットス山の蜜蝋が日の光にやわらぎ、親指でこねられていくつもの形に曲がり、触れられることでかえってしなやかになるように。",
+    "집에 돌아오자 그는 소녀상에게 가서 침상에 몸을 기울여 입을 맞추었다. 그녀가 따뜻해진 것 같았다. 다시 입술을 가져가고, 두 손으로 가슴을 가만히 더듬어 보았다. 손이 닿자 상아는 부드러워지고 단단함을 잃은 채 손가락 아래로 들어가며 순순히 물러났다. 히메토스산의 밀랍이 햇볕에 녹아 엄지로 주무르는 대로 여러 모양으로 휘고, 만질수록 오히려 부드러워지는 것처럼."),
+ '他惊呆了，半信半疑地欣喜，又生怕是一场幻觉，于是这位爱人一次又一次用手抚摸着他祈求来的心愿。那是血肉之躯！拇指探触之下，脉搏正在跃动。此时，这位帕福斯英雄满怀深情地吐露最丰沛的言辞，向维纳斯致谢，并终于用自己的双唇紧贴上不再虚假的双唇；少女感受到了这番吻，羞红了脸，怯生生地将目光抬向光明，在望见苍穹的同时，也望见了她的爱人。':
+   ("He stood amazed, glad and unsure, afraid he was being fooled, and again and again the lover touched with his hand what he had prayed for. It was a body! Under his thumb the veins were beating. Then the hero of Paphos poured out his fullest words of thanks to Venus, and at last pressed his lips to lips that were no longer false. The girl felt the kisses and blushed, and lifting her shy eyes to the light, she saw the sky and her lover at the same moment.",
+    "彼は呆然とし、半ば疑いながら喜び、幻ではないかと恐れて、恋する男は何度も何度も、祈って得たものを手で確かめた。それは生きた身体だった。親指の下で脈が打っている。そのときパフォスの英雄は、ありったけの言葉でウェヌスに感謝し、ついに偽りではなくなった唇に自分の唇を重ねた。少女は口づけを感じて頬を染め、おずおずと目を光のほうへ上げて、空と同時に恋人を見た。",
+    "그는 넋을 잃은 채 반신반의하며 기뻐했고, 혹시 환상은 아닐까 두려워 몇 번이고 손으로 자신이 빌던 소원을 다시 쓰다듬었다. 살아 있는 몸이었다! 엄지 아래에서 맥이 뛰고 있었다. 그때 파포스의 영웅은 가장 벅찬 말로 베누스에게 감사를 올리고, 마침내 더는 거짓이 아닌 입술에 자기 입술을 포갰다. 소녀는 입맞춤을 느끼고 얼굴을 붉히며, 수줍은 눈을 빛 쪽으로 들어 올려 하늘과 함께 연인을 보았다."),
+ '奥维德《变形记》第十卷 280–294 行':
+   ("Ovid, Metamorphoses 10.280–294", "オウィディウス『変身物語』第10巻 280–294行", "오비디우스 『변신 이야기』 제10권 280–294행"),
+})
+
 def _fix(zh, ja=None, ko=None):
     en, j, k = T[zh]; T[zh] = (en, ja or j, ko or k)
 _fix('给个参考', '参考を見せて', '참고를 보여주세요')

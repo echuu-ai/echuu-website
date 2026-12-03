@@ -4,7 +4,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&family=EB+Garamond:ital@1&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* 版式：一屏电影开场（动画 → 滚动换成双人主视觉）+ 窄栏衬线正文，像一篇刊物的发布文章 */
 @font-face { font-family: "Galatea Title"; src: url(data:font/ttf;base64,{{FONT}}) format("truetype"); font-display: swap; }
@@ -216,13 +216,25 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 html.rv .col > .rvi { opacity: 0; transform: translateY(14px); transition: opacity 1s cubic-bezier(.2,.7,.2,1), transform 1s cubic-bezier(.2,.7,.2,1); }
 html.rv .col > .rvi.in { opacity: 1; transform: none; }
 /* 像读童话：段落一行一行写出来；引文一个字一个字浮现，带一点微光 */
-html.tell .col > p.tl:not(.told) { -webkit-mask: linear-gradient(#000, #000) 0 0 / 100% var(--ly, 0px) no-repeat, linear-gradient(to right, #000 calc(var(--lx, 0%) - 14%), transparent var(--lx, 0%)) 0 var(--ly, 0px) / 100% var(--lh, 2em) no-repeat;
+html.tell .col p.tl:not(.told) { -webkit-mask: linear-gradient(#000, #000) 0 0 / 100% var(--ly, 0px) no-repeat, linear-gradient(to right, #000 calc(var(--lx, 0%) - 14%), transparent var(--lx, 0%)) 0 var(--ly, 0px) / 100% var(--lh, 2em) no-repeat;
   mask: linear-gradient(#000, #000) 0 0 / 100% var(--ly, 0px) no-repeat, linear-gradient(to right, #000 calc(var(--lx, 0%) - 14%), transparent var(--lx, 0%)) 0 var(--ly, 0px) / 100% var(--lh, 2em) no-repeat; }
 html.tell .quote .ch { display: inline-block; opacity: 0; filter: blur(5px); transform: translateY(.18em); text-shadow: 0 0 14px rgba(170, 215, 255, .95);
   }
 html.tell .quote.told .ch { opacity: 1; filter: none; transform: none; text-shadow: 0 0 0 rgba(170, 215, 255, 0);
   transition: opacity .9s ease, filter 1.2s ease, transform 1.2s cubic-bezier(.2,.7,.2,1), text-shadow 2.4s ease; transition-delay: calc(var(--d) * 1ms); }
 html.tell .quote cite { opacity: 0; } html.tell .quote.told cite { opacity: 1; transition: opacity 1.4s ease var(--cd, 0ms); }
+/* 奥维德原文：左边拉丁文诗行（每五行标行号），右边译文；手机上上下排 */
+.ovid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; margin: 12px 0; padding: 4px 0 4px 24px; border-left: 2px solid var(--accent); }
+.ovid .verse { margin: 0; font: italic 400 17px/1.75 "EB Garamond", "Noto Serif SC", serif; color: color-mix(in srgb, var(--ink) 72%, var(--paper)); }
+.ovid .vl { display: block; position: relative; }
+.ovid .vl[data-n]::before { content: attr(data-n); position: absolute; right: calc(100% + 12px); top: .35em; font: 400 10px/1 var(--f-mono); font-style: normal; letter-spacing: .08em; color: var(--ink-soft); }
+.ovid-tr { display: grid; gap: 18px; } .ovid-tr p { margin: 0; font-size: 18px; line-height: 1.9; }
+.ovid cite { font: 400 12px var(--f-mono); font-style: normal; letter-spacing: .14em; color: var(--ink-soft); }
+@media (min-width: 1100px) { .ovid { width: min(1080px, calc(100vw - 32px)); margin-left: calc(50% - min(540px, 50vw - 16px)); grid-template-columns: 1fr 1.25fr; column-gap: 56px; padding-left: 60px; } .ovid cite { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .ovid { padding-left: 18px; } .ovid .vl[data-n]::before { display: none; } .ovid .verse { font-size: 16px; } }
+html.tell .verse .vl { opacity: 0; filter: blur(4px); transform: translateY(.3em); }
+html.tell .verse.told .vl { opacity: 1; filter: none; transform: none; transition: opacity 1s ease, filter 1.3s ease, transform 1.3s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--d) * 1ms); }
+html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; transition: opacity 1.4s ease .4s; }
 /* 阅读焦点：光标停在哪段，哪段亮着，其余稍稍退后 */
 .col :is(p, dt, dd) { transition: color .6s ease; }
 .col.focus > p:not(.on):not(.cta):not(.byline), .col.focus .faq :is(dt, dd):not(.on), .col.focus .quote:not(.on) p { color: color-mix(in srgb, var(--ink) 58%, var(--paper)); }
@@ -296,6 +308,15 @@ html.tell .quote cite { opacity: 0; } html.tell .quote.told cite { opacity: 1; t
     </figure>
 
     <p>这个名字来自一个古希腊神话。雕刻家皮格马利翁用象牙刻了一位少女，刻得太好，他爱上了她。爱神被打动，让雕像有了体温。后来的人叫她 Galatea。</p>
+
+    <div class="ovid">
+      <p class="verse" lang="la"><span class="vl" data-n="280">ut rediit, simulacra suae petit ille puellae</span><span class="vl">incumbensque toro dedit oscula: visa tepere est;</span><span class="vl">admovet os iterum, manibus quoque pectora temptat:</span><span class="vl">temptatum mollescit ebur positoque rigore</span><span class="vl">subsidit digitis ceditque, ut Hymettia sole</span><span class="vl" data-n="285">cera remollescit tractataque pollice multas</span><span class="vl">flectitur in facies ipsoque fit utilis usu.</span><span class="vl">dum stupet et dubie gaudet fallique veretur,</span><span class="vl">rursus amans rursusque manu sua vota retractat.</span><span class="vl">corpus erat! saliunt temptatae pollice venae.</span><span class="vl" data-n="290">tum vero Paphius plenissima concipit heros</span><span class="vl">verba, quibus Veneri grates agat, oraque tandem</span><span class="vl">ore suo non falsa premit, dataque oscula virgo</span><span class="vl">sensit et erubuit timidumque ad lumina lumen</span><span class="vl">attollens pariter cum caelo vidit amantem.</span></p>
+      <div class="ovid-tr">
+        <p>他回到家中，走向他的少女雕像，伏在床榻上吻了她：她似乎有了暖意；他再次凑上双唇，也用双手试探着轻触她的胸膛。触碰之下，象牙渐渐软化，褪去坚硬，在指尖下微陷并顺从退让，宛如许墨托斯山的蜂蜡在阳光下软化，经拇指揉捏便弯折成种种形态，正是在摩挲中变得柔顺可用。</p>
+        <p>他惊呆了，半信半疑地欣喜，又生怕是一场幻觉，于是这位爱人一次又一次用手抚摸着他祈求来的心愿。那是血肉之躯！拇指探触之下，脉搏正在跃动。此时，这位帕福斯英雄满怀深情地吐露最丰沛的言辞，向维纳斯致谢，并终于用自己的双唇紧贴上不再虚假的双唇；少女感受到了这番吻，羞红了脸，怯生生地将目光抬向光明，在望见苍穹的同时，也望见了她的爱人。</p>
+      </div>
+      <cite>奥维德《变形记》第十卷 280–294 行</cite>
+    </div>
 
     <p>很多人心里也有这样一个角色：草稿本上画过几次的人，故事里写过的名字，一张拍得不太清楚的自拍。TA 一直在那里，只是还没有形状。Galatea 做的事，就是把 TA 刻出来，再让 TA 睁开眼睛。</p>
 
@@ -624,9 +645,10 @@ html.tell .quote cite { opacity: 0; } html.tell .quote.told cite { opacity: 1; t
     }), { rootMargin: '0px 0px -6% 0px' });
     kids.forEach((k) => io.observe(k));
     // 段落和引文：进到屏幕里排队，一段写完再写下一段；已经滚过去的直接显示
-    const tells = [...col.querySelectorAll(':scope > p:not(.byline):not(.cta), :scope > .quote')];
+    const tells = [...col.querySelectorAll(':scope > p:not(.byline):not(.cta), :scope > .quote, :scope > .ovid .verse, :scope > .ovid .ovid-tr > p')];
     root.classList.add('tell');
     tells.forEach((el) => {
+      if (el.classList.contains('verse')) { const v = el.querySelectorAll('.vl'); v.forEach((s, i) => s.style.setProperty('--d', i * 330)); el.dataset.dur = v.length * 330 + 900; return; }   // 诗行一行一行浮出来
       if (!el.classList.contains('quote')) { el.classList.add('tl'); return; }
       let d = 0, cd = 0;
       el.querySelectorAll('p').forEach((p) => {
@@ -641,11 +663,12 @@ html.tell .quote cite { opacity: 0; } html.tell .quote.told cite { opacity: 1; t
       el.style.setProperty('--cd', cd + 'ms'); el.dataset.dur = cd + 600;
     });
     const q = []; let busy = false;
-    const show = (el) => { el.classList.add('told'); el.style.removeProperty('--ly'); };
+    const show = (el) => { el.classList.add('told'); const o = el.closest('.ovid'); if (o) o.classList.add('told'); el.style.removeProperty('--ly'); };
     const next = () => {
       if (busy) return; const el = q.shift(); if (!el) return;
       if (el.getBoundingClientRect().bottom < innerHeight * .25) { show(el); next(); return; }   // 滚过头了，不让人等
       busy = true;
+      if (el.classList.contains('verse')) { el.classList.add('told'); el.closest('.ovid').classList.add('told'); setTimeout(() => { busy = false; next(); }, +el.dataset.dur * .6); return; }
       if (el.classList.contains('quote')) { el.classList.add('told'); setTimeout(() => { busy = false; next(); }, +el.dataset.dur * .55); return; }
       const lh = parseFloat(getComputedStyle(el).lineHeight) || 32, n = Math.max(1, Math.round(el.clientHeight / lh)), per = q.length > 2 ? 230 : 420, t0 = performance.now();
       el.style.setProperty('--lh', lh + 'px');
