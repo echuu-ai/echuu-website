@@ -680,48 +680,61 @@ html.rv .col > .rvi.in { opacity: 1; transform: none; }
 
 <script>
 (() => {
-  // 插图碎成屑片（参考 Shopify Editions Spring '26 的做法）：
-  // 图本身只留中间、边上很快淡掉；边带由几万片取自原图颜色的细小、不规则、硬边的屑片重新拼出来，
-  // 越往外越稀，并往外散开一点，露出夜空。少数屑片在“镜头前”，大而虚（假景深）。
-  // 外沿的屑片一直在循环：慢慢往外飘、淡掉，再从原处长出来。滚动时往外再散一点。
-  // 鼠标（手机上是手指）划过图时，划过的地方碎成屑片被推向两边，停下后慢慢合回去。
-  // 图和屑片都在同一块 WebGL 画布上画；没有 WebGL 时只留柔和渐隐的原图。减少动态效果时只画一帧静止的。
+  // 插图碎成粒子（参考 Shopify Editions Spring '26 的分层做法）：
+  // 0. 聚拢：图往下滚进屏幕时，粒子从四散的位置“唰”地飞回来拼成图，到位后图本身才一粒粒实起来；平时也有一缕缕流动的“风”让它一直活着。
+  // 1. 粒子：取自原图颜色的小圆点，大多很小、少数大一点；边带越往外越稀并往外散开，外沿一直在循环（飘出去、淡掉、原处再长出来）；
+  //    少数在“镜头前”大而虚（假景深）；极少数会闪一下；一层很淡的流动光纹从粒子上扫过。
+  // 2. 流体：鼠标/手指划过时往一个低分辨率的流体场里注入速度（平流 + 涡度 + 压力投影），粒子和图都顺着流场被带走、打旋，
+  //    流场衰减后自己回位。流得快的地方图碎成粒子，颜色有一点 RGB 错开。
+  // 3. 残影：上一帧按比例变暗后与这一帧取亮，动着的粒子会拖出短短的尾巴。
+  // 图和粒子画在同一块 WebGL 画布上；没有 WebGL 时只留柔和渐隐的原图。减少动态效果时只画一帧静止的、不接鼠标。
   const figs = [...document.querySelectorAll('figure.art')];
   if (!figs.length) return;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(max-width: 700px)').matches;
-  const BY = .16, BX = .07, PAD = 56, NT = 16, RW = phone ? 26 : 34;   // NT 尾迹点数，RW 划开半径
+  const BY = .16, BX = .07, PAD = 56, VMAX = 900, DK = .05, GW = phone ? 32 : 48, SR = phone ? 30 : 44;   // VMAX 流速编码上限 px/s，DK 位移 = 流速 × DK 秒，GW 流场格数，SR 注入半径
   const sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   const cover = (u, v) => Math.min(sm(Math.min(v, 1 - v) / BY), sm(Math.min(u, 1 - u) / BX));   // 0 在图外沿，1 在实心区
   const HI = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
-  const WK = `uniform vec3 M[${NT}];uniform float RW;
-float wk(vec2 h){float w=0.;for(int i=0;i<${NT};i++){vec2 d=(h-M[i].xy)/RW;w+=M[i].z*exp(-dot(d,d));}return w;}`;
+  const FL = `uniform sampler2D F;uniform vec2 R;uniform float T,A;
+float dn(vec3 p){mat3 G=mat3(-.5715,.8149,.0966,-.278,-.303,.9115,.7721,.494,.3998);return dot(cos(G*p),sin(1.618*p*G));}
+vec3 flow(vec2 h){vec4 t=texture2D(F,h/R);
+float b1=sin(dot(h,vec2(.0105,.0062))-T*.55+1.6*sin(h.y*.0041+T*.23)),b2=sin(dot(h,vec2(-.0071,.0093))-T*.41+1.3*sin(h.x*.0037-T*.19));
+float am=.22*(pow(max(b1,0.),14.)+pow(max(b2,0.),18.));            // 平时也有一缕缕慢慢扫过的“风”，只占一小条
+vec2 dr=vec2(sin(h.y*.013+T*.7),cos(h.x*.011-T*.6))*.9;
+return vec3((t.xy-.5)*2.*${VMAX}.*${DK}+dr,t.z+am);}`;   // xy 位移 px，z 流速 0..1
   const VS = `attribute vec2 p;attribute vec2 n;attribute vec4 c;attribute vec4 k;
-uniform vec2 R;uniform float T,D,S;varying vec4 vc;varying vec3 vk;${WK}
+uniform float D,S;varying vec4 vc;varying vec3 vk;${FL}
 void main(){float e=k.x,ph=k.y,z=max(k.z,0.),inn=step(k.z,-.5);
 float life=fract(T*(.035+.05*fract(ph*13.7))+ph),lf=smoothstep(.35,.9,e)*(1.-inn);
 vec2 q=p+n*(e*e*(6.+10.*sin(T*.35+ph))*(1.-lf)+lf*life*life*80.+S*e*40.)+vec2(sin(T*.6+ph*3.1),cos(T*.5+ph*2.3))*(1.+e*5.+z*8.);
-vec2 pu=vec2(0.);float w=0.;
-for(int i=0;i<${NT};i++){vec2 d=(p-M[i].xy)/RW;float g=M[i].z*exp(-dot(d,d));w+=g;float L=length(d);pu+=(L>.01?d/L:vec2(cos(ph*6.283),sin(ph*6.283)))*g;}
-q+=pu/max(1.,w)*min(w,1.)*RW*(.15+1.5*fract(ph*5.3));
+vec3 f=flow(p);q+=f.xy*(.7+.6*fract(ph*5.3))*(1.+z*.6);
+float ai=clamp((A-fract(ph*7.31)*.45)/.55,0.,1.);ai=1.-pow(1.-ai,3.);                 // 下滚进来时“唰”地聚回原位
+float an=ph*40.+fract(ph*3.7)*2.;q+=vec2(cos(an),sin(an)*.55+.45)*(120.+420.*fract(ph*3.7))*(1.-ai)*(1.+z*1.5);
 gl_Position=vec4(q/R*2.-1.,0.,1.);gl_Position.y=-gl_Position.y;
-gl_PointSize=k.w*D*(1.+z*3.5);vc=c;
-vc.a*=(1.-z*.62)*(.82+.18*sin(T*1.7+ph*5.))*mix(1.,smoothstep(0.,.12,life)*(1.-smoothstep(.55,1.,life)),lf);
-vc.a*=mix(1.,smoothstep(.2,.6,w),inn);vk=vec3(ph,z,k.w);}`;
+gl_PointSize=k.w*D*(1.+z*3.5)*(1.+f.z*.5)*(1.+(1.-ai)*.8);
+float cs=pow(clamp(1.-abs(dn(vec3(p*.012+vec2(9.1,4.7),T*.12+2.)))*1.6,0.,1.),3.);   // 流动的光纹
+vc=vec4(c.rgb+vec3(.55,.65,.9)*cs*.22,c.a);
+vc.a*=(1.-z*.62)*mix(1.,smoothstep(0.,.12,life)*(1.-smoothstep(.55,1.,life)),lf);
+vc.a*=mix(1.,max(smoothstep(.12,.45,f.z),1.-smoothstep(.86,1.,A)),inn)*(.3+.7*ai);
+float sp=step(.985,fract(ph*91.7)),tw=.5+.5*sin(T*mix(4.,11.,fract(ph*37.))+ph*37.7);tw=pow(smoothstep(.72,1.,tw),3.)*sp;
+vk=vec3(z,tw,0.);}`;
   const FS = `precision mediump float;varying vec4 vc;varying vec3 vk;
-void main(){vec2 q=gl_PointCoord-.5;float a=vk.x*6.283,ca=cos(a),sa=sin(a);q=mat2(ca,-sa,sa,ca)*q;
-float asp=.55+.45*fract(vk.x*7.13);
-float d=max(abs(q.x),abs(q.y)/asp);                             // 长短不一的小方片，随机转角
-float m=1.-smoothstep(.5-mix(.03,.42,vk.y),.5,d);               // 焦内硬边，镜头前的虚
-if(vk.y>.3){m=1.-smoothstep(.12,.5,length(gl_PointCoord-.5));} // 失焦的变成圆斑
-gl_FragColor=vec4(vc.rgb*vc.a*m,vc.a*m);}`;
+void main(){vec2 q=gl_PointCoord-.5;float r2=dot(q,q);if(r2>.25)discard;
+float m=vk.x>.3?1.-smoothstep(.02,.25,r2):1.-smoothstep(.17,.25,r2);   // 焦内是硬边小圆点，镜头前的是虚的圆斑
+vec3 col=vc.rgb+vec3(.9,.95,1.)*vk.y*smoothstep(.18,0.,r2);          // 偶尔闪一下
+float a=vc.a*m;gl_FragColor=vec4(col*a,a);}`;
   const VQ = `attribute vec2 a;uniform vec2 R;uniform vec4 B;varying vec2 uv,hp;
 void main(){uv=a;hp=B.xy+a*B.zw;vec2 q=hp/R*2.-1.;gl_Position=vec4(q.x,-q.y,0.,1.);}`;
-  const FQ = `${HI}uniform sampler2D I;varying vec2 uv,hp;${WK}
+  const FQ = `${HI}uniform sampler2D I;uniform vec4 B;varying vec2 uv,hp;${FL}
 float s1(float x){x=clamp(x,0.,1.);return x*x*(3.-2.*x);}
-void main(){float a=pow(min(s1(min(uv.y,1.-uv.y)/${BY}),s1(min(uv.x,1.-uv.x)/${BX})),1.9);
+void main(){vec3 f=flow(hp);vec2 w=uv-f.xy/B.zw;                    // 图顺着流场被带走
+float a=pow(min(s1(min(w.y,1.-w.y)/${BY}),s1(min(w.x,1.-w.x)/${BX})),1.9);
 float hs=fract(sin(dot(floor(mat2(.8,-.6,.6,.8)*hp/1.5),vec2(12.9898,78.233)))*43758.5453);
-a*=1.-step(.18+.75*hs,wk(hp));                                  // 被划开的地方按小格子碎掉，边缘是颗粒，交给屑片
-gl_FragColor=vec4(texture2D(I,uv).rgb*a,a);}`;
+a*=1.-step(.25+.6*hs,f.z*1.3);a*=step(hs,(A-.8)/.19);                                      // 流得快的地方碎成颗粒，交给粒子
+vec2 ca=f.xy/B.zw*.25*f.z;                                           // 流动处一点 RGB 错开
+vec3 col=vec3(texture2D(I,w+ca).r,texture2D(I,w).g,texture2D(I,w-ca).b);
+gl_FragColor=vec4(col*a,a);}`;
+  const VD = 'attribute vec2 a;void main(){gl_Position=vec4(a*2.-1.,0.,1.);}', FD = 'precision mediump float;void main(){gl_FragColor=vec4(0.);}';
   const items = [];
   const baseMask = (it) => {                                    // 没有 WebGL 时：原图边上柔和渐隐
     const { img } = it, w = img.clientWidth, h = img.clientHeight;
@@ -741,134 +754,189 @@ gl_FragColor=vec4(texture2D(I,uv).rgb*a,a);}`;
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
     const u = {}; names.forEach((k) => { u[k] = gl.getUniformLocation(pr, k); }); return { pr, u, at: [] };
   };
+  const tex = (gl, filter) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+
+  // —— 流体（CPU 上的小网格稳定流体，速度单位 px/s）——
+  const fluidInit = (it, W, H) => {
+    const gw = GW, gh = Math.max(8, Math.round(GW * H / W)), n = gw * gh;
+    it.fd = { gw, gh, cs: W / gw, u: new Float32Array(n), v: new Float32Array(n), u2: new Float32Array(n), v2: new Float32Array(n), p: new Float32Array(n), dv: new Float32Array(n), cu: new Float32Array(n), px: new Uint8Array(n * 4), live: false, spl: [] };
+    it.fd.px.fill(128); for (let i = 3; i < n * 4; i += 4) it.fd.px[i] = 255;
+    for (let i = 2; i < n * 4; i += 4) it.fd.px[i] = 0;
+  };
+  const step = (fd, dt) => {
+    const { gw, gh, cs, u, v, u2, v2, p, dv, cu } = fd;
+    const I = (x, y) => (y < 0 ? 0 : y >= gh ? gh - 1 : y) * gw + (x < 0 ? 0 : x >= gw ? gw - 1 : x);
+    // 注入：沿鼠标这一段的每个格子按距离加速度
+    for (const s of fd.spl) {
+      const ax = s[0] / cs, ay = s[1] / cs, bx = s[2] / cs, by = s[3] / cs, r = SR / cs, bax = bx - ax, bay = by - ay, bb = Math.max(1e-6, bax * bax + bay * bay);
+      const x0 = Math.max(0, Math.floor(Math.min(ax, bx) - r * 2)), x1 = Math.min(gw - 1, Math.ceil(Math.max(ax, bx) + r * 2)), y0 = Math.max(0, Math.floor(Math.min(ay, by) - r * 2)), y1 = Math.min(gh - 1, Math.ceil(Math.max(ay, by) + r * 2));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const pax = x + .5 - ax, pay = y + .5 - ay, h = Math.max(0, Math.min(1, (pax * bax + pay * bay) / bb)), dx = pax - bax * h, dy = pay - bay * h;
+        const g = Math.exp(-(dx * dx + dy * dy) / (r * r)), i = y * gw + x;
+        u[i] += s[4] * g * .6; v[i] += s[5] * g * .6;
+      }
+    }
+    fd.spl.length = 0;
+    // 涡度：让流动打旋
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) cu[y * gw + x] = .5 * (v[I(x + 1, y)] - v[I(x - 1, y)] - u[I(x, y + 1)] + u[I(x, y - 1)]);
+    const CURL = 9 * dt;
+    for (let y = 1; y < gh - 1; y++) for (let x = 1; x < gw - 1; x++) {
+      const i = y * gw + x; let nx = Math.abs(cu[i + 1]) - Math.abs(cu[i - 1]), ny = Math.abs(cu[i + gw]) - Math.abs(cu[i - gw]); const l = Math.hypot(nx, ny) + 1e-5; nx /= l; ny /= l;
+      u[i] += ny * cu[i] * CURL; v[i] -= nx * cu[i] * CURL;
+    }
+    // 平流（半拉格朗日）+ 衰减
+    const fade = Math.exp(-1.7 * dt), k = dt / cs;
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+      const i = y * gw + x; let sx = x - u[i] * k, sy = y - v[i] * k;
+      sx = Math.max(0, Math.min(gw - 1.001, sx)); sy = Math.max(0, Math.min(gh - 1.001, sy));
+      const x0 = sx | 0, y0 = sy | 0, fx = sx - x0, fy = sy - y0, a = y0 * gw + x0, b = a + 1, c = a + gw, d = c + 1;
+      u2[i] = ((u[a] * (1 - fx) + u[b] * fx) * (1 - fy) + (u[c] * (1 - fx) + u[d] * fx) * fy) * fade;
+      v2[i] = ((v[a] * (1 - fx) + v[b] * fx) * (1 - fy) + (v[c] * (1 - fx) + v[d] * fx) * fy) * fade;
+    }
+    u.set(u2); v.set(v2);
+    // 压力投影：去掉散度，流动成漩涡而不是一团往外喷
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) dv[y * gw + x] = .5 * (u[I(x + 1, y)] - u[I(x - 1, y)] + v[I(x, y + 1)] - v[I(x, y - 1)]);
+    p.fill(0);
+    for (let it = 0; it < 14; it++) for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) p[y * gw + x] = (p[I(x - 1, y)] + p[I(x + 1, y)] + p[I(x, y - 1)] + p[I(x, y + 1)] - dv[y * gw + x]) * .25;
+    let mx = 0;
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+      const i = y * gw + x; u[i] -= .5 * (p[I(x + 1, y)] - p[I(x - 1, y)]); v[i] -= .5 * (p[I(x, y + 1)] - p[I(x, y - 1)]);
+      const sp = Math.hypot(u[i], v[i]); if (sp > mx) mx = sp;
+      const o = i * 4; fd.px[o] = Math.max(0, Math.min(255, 128 + u[i] / VMAX * 127)); fd.px[o + 1] = Math.max(0, Math.min(255, 128 + v[i] / VMAX * 127)); fd.px[o + 2] = Math.min(255, sp / VMAX * 255);
+    }
+    fd.live = mx > 4;                                           // 静下来就停算
+    if (!fd.live) { u.fill(0); v.fill(0); for (let i = 0; i < fd.px.length; i += 4) { fd.px[i] = 128; fd.px[i + 1] = 128; fd.px[i + 2] = 0; } }
+  };
+
   const build = (it) => {
-    const { img, gl, pt, qd } = it, w = img.clientWidth, h = img.clientHeight, d = Math.min(2, devicePixelRatio || 1);
+    const { img, gl, pt, qd, dk } = it, w = img.clientWidth, h = img.clientHeight, d = Math.min(2, devicePixelRatio || 1);
     if (!w || !h) return false;
     it.w = w; it.h = h; it.d = d;
     const W = w + PAD * 2, H = h + PAD * 2;
     it.cv.width = W * d; it.cv.height = H * d;
     Object.assign(it.cv.style, { left: (img.offsetLeft - PAD) + 'px', top: (img.offsetTop - PAD) + 'px', width: W + 'px', height: H + 'px' });
-    // 图本身按屏幕像素重采样后当贴图
     const tc = document.createElement('canvas'); tc.width = Math.round(w * d); tc.height = Math.round(h * d);
     const tg = tc.getContext('2d'); tg.imageSmoothingQuality = 'high'; tg.drawImage(img, 0, 0, tc.width, tc.height);
-    // 屑片按显示尺寸的一半取色
     const sc = document.createElement('canvas'), sw = Math.ceil(w / 2), shh = Math.ceil(h / 2); sc.width = sw; sc.height = shh;
     const sg = sc.getContext('2d'); sg.drawImage(img, 0, 0, sw, shh);
     let px; try { px = sg.getImageData(0, 0, sw, shh).data; tg.getImageData(0, 0, 1, 1); } catch (e) { return false; }
     const P = [], N = [], C = [], K = [];
     const col = (x, y) => { const o = ((Math.min(shh - 1, y / 2 | 0)) * sw + Math.min(sw - 1, x / 2 | 0)) * 4; return [px[o] / 255 * .96, px[o + 1] / 255 * .96, px[o + 2] / 255 * .96]; };
     const lum = (c) => (c[0] + c[1] + c[2]) / 3;
-    let cell = phone ? 2.2 : 2.7;
+    const size = () => (phone ? .75 : 1) * (1.3 + 2.6 * Math.pow(Math.random(), 4));   // 大多很小，少数大一点
+    let cell = phone ? 2.2 : 2.6;
     for (let y = 0; y < h; y += cell) for (let x = 0; x < w; x += cell) {        // 边带
       const jx = x + Math.random() * cell, jy = y + Math.random() * cell, u = jx / w, v = jy / h, a = cover(u, v);
       if (a > .985) continue;
-      const e = 1 - a;                                          // 0 靠里，1 在图外沿
+      const e = 1 - a;
       if (Math.random() > Math.pow(a, .9) * .95 + .05) continue;   // 越往外越稀
-      const c = col(jx, jy); if (lum(c) < .07) continue;        // 太暗的屑片在夜空里看不见，省掉
-      // 往最近的那条边外面推
+      const c = col(jx, jy); if (lum(c) < .07) continue;        // 太暗的在夜空里看不见，省掉
       const sx = Math.min(u, 1 - u) / BX * BY, sy = Math.min(v, 1 - v); let nx = 0, ny = 0;
       if (sy <= sx) ny = v < .5 ? -1 : 1; else nx = u < .5 ? -1 : 1;
       nx += (Math.random() - .5) * .8; ny += (Math.random() - .5) * .8;
       const push = e * e * Math.random() * 42;
-      const z = Math.random() < (phone ? .015 : .025) ? .45 + Math.random() * .55 : 0;   // 镜头前的少数几片
+      const z = Math.random() < (phone ? .015 : .025) ? .45 + Math.random() * .55 : 0;   // 镜头前的少数几颗
       P.push(jx + PAD + nx * push, jy + PAD + ny * push); N.push(nx, ny);
-      C.push(c[0], c[1], c[2], (.5 + .4 * a) * sm(e / .3) * (z ? .55 : 1));   // 靠里慢慢长出来，不和实图接出一条线
-      K.push(e, Math.random(), z, (phone ? .7 : 1) * (1.4 + Math.random() * (1.6 + e * 1.2)));   // 手机图小，屑片也小一号
+      C.push(c[0], c[1], c[2], (.55 + .4 * a) * sm(e / .3) * (z ? .5 : 1));   // 靠里慢慢长出来，不和实图接出一条线
+      K.push(e, Math.random(), z, size() * (1 + e * .4));
     }
-    it.ne = P.length / 2;
-    cell = phone ? 2.6 : 3.2;
-    for (let y = 0; y < h; y += cell) for (let x = 0; x < w; x += cell) {        // 图里面：平时看不见，只在被划开的地方出现
+    cell = phone ? 2.4 : 2.8;
+    for (let y = 0; y < h; y += cell) for (let x = 0; x < w; x += cell) {        // 图里面：平时看不见，只在流动的地方出现
       const jx = x + Math.random() * cell, jy = y + Math.random() * cell;
       if (cover(jx / w, jy / h) < .3) continue;
       const c = col(jx, jy); if (lum(c) < .07) continue;
-      P.push(jx + PAD, jy + PAD); N.push(0, 0); C.push(c[0], c[1], c[2], .9);
-      K.push(0, Math.random(), -1, (phone ? .7 : 1) * (1.6 + Math.random() * 1.8));
+      P.push(jx + PAD, jy + PAD); N.push(0, 0); C.push(c[0], c[1], c[2], .95);
+      K.push(0, Math.random(), -1, size());
     }
     it.n = P.length / 2;
     (it.bufs || []).forEach((b) => gl.deleteBuffer(b)); it.bufs = [];
-    const buf = (o, arr, name, size) => { const bb = gl.createBuffer(); it.bufs.push(bb); gl.bindBuffer(gl.ARRAY_BUFFER, bb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); const loc = gl.getAttribLocation(o.pr, name); if (loc >= 0) o.at.push([bb, loc, size]); };
-    pt.at = []; qd.at = [];
-    buf(pt, P, 'p', 2); buf(pt, N, 'n', 2); buf(pt, C, 'c', 4); buf(pt, K, 'k', 4);
-    buf(qd, [0, 0, 1, 0, 0, 1, 1, 1], 'a', 2);
+    const buf = (os, arr, name, size) => { const bb = gl.createBuffer(); it.bufs.push(bb); gl.bindBuffer(gl.ARRAY_BUFFER, bb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); for (const o of os) { const loc = gl.getAttribLocation(o.pr, name); if (loc >= 0) o.at.push([bb, loc, size]); } };
+    pt.at = []; qd.at = []; dk.at = [];
+    buf([pt], P, 'p', 2); buf([pt], N, 'n', 2); buf([pt], C, 'c', 4); buf([pt], K, 'k', 4);
+    buf([qd, dk], [0, 0, 1, 0, 0, 1, 1, 1], 'a', 2);
     if (it.tex) gl.deleteTexture(it.tex);
-    it.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, it.tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    it.tex = tex(gl, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc);
+    fluidInit(it, W, H);
+    if (!it.ftex) it.ftex = tex(gl, gl.LINEAR);
+    gl.bindTexture(gl.TEXTURE_2D, it.ftex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, it.fd.gw, it.fd.gh, 0, gl.RGBA, gl.UNSIGNED_BYTE, it.fd.px);
     gl.viewport(0, 0, it.cv.width, it.cv.height);
-    gl.useProgram(qd.pr); gl.uniform2f(qd.u.R, W, H); gl.uniform4f(qd.u.B, PAD, PAD, w, h); gl.uniform1f(qd.u.RW, RW); gl.uniform1i(qd.u.I, 0);
-    gl.useProgram(pt.pr); gl.uniform2f(pt.u.R, W, H); gl.uniform1f(pt.u.D, d); gl.uniform1f(pt.u.RW, RW);
+    gl.useProgram(qd.pr); gl.uniform2f(qd.u.R, W, H); gl.uniform4f(qd.u.B, PAD, PAD, w, h); gl.uniform1i(qd.u.I, 0); gl.uniform1i(qd.u.F, 1);
+    gl.useProgram(pt.pr); gl.uniform2f(pt.u.R, W, H); gl.uniform1f(pt.u.D, d); gl.uniform1i(pt.u.F, 1);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     return true;
   };
   const bind = (gl, o) => { gl.useProgram(o.pr); for (const [bb, loc, size] of o.at) { gl.bindBuffer(gl.ARRAY_BUFFER, bb); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); } };
   const init = (fig) => {
-    const img = fig.querySelector('img'), it = { fig, img, on: false, ready: false, tr: new Float32Array(NT * 3), ti: 0, lx: -1e4, ly: -1e4, wake: 0 };
+    const img = fig.querySelector('img'), it = { fig, img, on: false, ready: false, lx: -1e4, ly: -1e4, lt: 0, A: still ? 1 : 0 };
     items.push(it);
     const cv = document.createElement('canvas'); cv.className = 'crumb'; cv.setAttribute('aria-hidden', 'true');
-    const gl = cv.getContext('webgl', { premultipliedAlpha: true, antialias: false, alpha: true });
-    if (gl) {
-      const pt = prog(gl, VS, FS, ['R', 'T', 'D', 'S', 'M', 'RW']), qd = prog(gl, VQ, FQ, ['R', 'B', 'I', 'M', 'RW']);
-      if (pt && qd) {
-        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        Object.assign(it, { cv, gl, pt, qd });
+    const gl = cv.getContext('webgl', { premultipliedAlpha: true, antialias: false, alpha: true, preserveDrawingBuffer: true });
+    if (gl && gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) > 0) {
+      const pt = prog(gl, VS, FS, ['R', 'T', 'A', 'D', 'S', 'F']), qd = prog(gl, VQ, FQ, ['R', 'B', 'I', 'F', 'T', 'A']), dk = prog(gl, VD, FD, []);
+      if (pt && qd && dk) {
+        Object.assign(it, { cv, gl, pt, qd, dk, mm: gl.getExtension('EXT_blend_minmax') });
+        gl.enable(gl.BLEND);
         fig.append(cv);
       }
     }
     const go = () => {
       if (it.gl) it.ready = build(it);
       if (it.gl && !it.ready) { it.gl = null; cv.remove(); }
-      if (it.ready) { img.style.opacity = '0'; drawItem(it, still ? 3 : (performance.now() - t0) / 1000); }   // 原图留着给读屏和保存，画面交给画布
+      if (it.ready) { img.style.opacity = '0'; it.A = still ? 1 : Math.min(it.A, goal(it)); drawItem(it, still ? 3 : (performance.now() - t0) / 1000, 0); kick(); }   // 原图留着给读屏和保存，画面交给画布；图晚于进屏加载完时也要把循环拉起来
       else baseMask(it);
     };
     img.complete && img.naturalWidth ? go() : img.addEventListener('load', go, { once: true });
     if (it.gl) new IntersectionObserver(([e]) => { it.on = e.isIntersecting; kick(); }, { rootMargin: '120px' }).observe(fig);
   };
   let raf = 0, lastY = scrollY, spread = 0, t0 = performance.now(), lastT = t0;
-  const drawItem = (it, T) => {
-    const gl = it.gl; gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    bind(gl, it.qd); gl.uniform3fv(it.qd.u.M, it.tr); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, it.tex); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    bind(gl, it.pt); gl.uniform3fv(it.pt.u.M, it.tr); gl.uniform1f(it.pt.u.T, T); gl.uniform1f(it.pt.u.S, spread);
-    gl.drawArrays(gl.POINTS, 0, it.wake > .01 ? it.n : it.ne);   // 没在划的时候，图里面那批屑片不用画
+  const goal = (it) => { if (still) return 1; const r = it.img.getBoundingClientRect(), vh = innerHeight; return Math.max(0, Math.min(1, (vh * .98 - r.top) / (vh * .5))); };   // 图顶到屏幕下沿开始聚，走到屏幕中间聚齐
+  const drawItem = (it, T, damp) => {
+    const gl = it.gl;
+    if (damp > 0 && it.mm) {                                   // 残影：上一帧压暗，再和这一帧取亮
+      bind(gl, it.dk); gl.blendEquation(gl.FUNC_ADD); gl.blendColor(0, 0, 0, damp); gl.blendFunc(gl.ZERO, gl.CONSTANT_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.blendEquation(it.mm.MAX_EXT); gl.blendFunc(gl.ONE, gl.ONE);
+    } else { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, it.ftex);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, it.tex);
+    bind(gl, it.qd); gl.uniform1f(it.qd.u.T, T); gl.uniform1f(it.qd.u.A, it.A); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    bind(gl, it.pt); gl.uniform1f(it.pt.u.T, T); gl.uniform1f(it.pt.u.A, it.A); gl.uniform1f(it.pt.u.S, spread); gl.drawArrays(gl.POINTS, 0, it.n);
   };
   const loop = (now) => {
     raf = 0;
-    const dt = Math.min(.1, (now - lastT) / 1000); lastT = now;
+    const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
     const y = scrollY; spread = spread * .9 + Math.min(1, Math.abs(y - lastY) / 60) * .1; lastY = y;   // 滚得越快散得越开，停下慢慢收回
-    const fall = Math.pow(.25, dt);                              // 划开的地方一秒左右合回四分之一
     for (const it of items) {
       if (!it.ready || !it.on) continue;
-      let mx = 0; for (let i = 2; i < it.tr.length; i += 3) { it.tr[i] *= fall; if (it.tr[i] < .004) it.tr[i] = 0; mx = Math.max(mx, it.tr[i]); }
-      it.wake = mx;
-      drawItem(it, (now - t0) / 1000);
+      const fd = it.fd;
+      { const g = goal(it); it.A += (g - it.A) * Math.min(1, dt * 5); if (Math.abs(g - it.A) < .003) it.A = g; }
+      if (fd.live || fd.spl.length) { step(fd, Math.max(dt, .008)); const gl = it.gl; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, it.ftex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, fd.gw, fd.gh, gl.RGBA, gl.UNSIGNED_BYTE, fd.px); }
+      drawItem(it, (now - t0) / 1000, Math.pow(.8, dt * 60));
     }
     if (items.some((i) => i.on && i.ready) && !document.hidden) raf = requestAnimationFrame(loop);
   };
   const kick = () => { if (!still && !raf && !document.hidden) { lastT = performance.now(); raf = requestAnimationFrame(loop); } };
   document.addEventListener('visibilitychange', kick);
-  // 鼠标/手指的轨迹：每隔一小段记一个点，越快越用力
-  const stir = (cx, cy) => {
+  // 鼠标/手指：每一段移动都往流场里注入一段速度
+  const stir = (cx, cy, t) => {
     for (const it of items) {
       if (!it.ready || !it.on) continue;
       const r = it.cv.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
-      if (x < PAD - RW || y < PAD - RW || x > r.width - PAD + RW || y > r.height - PAD + RW) { it.lx = -1e4; continue; }
-      const dx = x - it.lx, dy = y - it.ly, dist = Math.hypot(dx, dy);
-      if (dist < RW * .3) { const j = ((it.ti + NT - 1) % NT) * 3 + 2; it.tr[j] = Math.min(1, it.tr[j] + .04); continue; }
-      const s = it.lx < -1e3 ? .5 : Math.min(1, .35 + dist / 60);
-      if (dist > RW * .3 && dist < RW * 3 && it.lx > -1e3) {   // 快速划过时中间补点，轨迹不断
-        const k = Math.min(3, Math.floor(dist / (RW * .5)));
-        for (let m = 1; m <= k; m++) { const o = it.ti * 3, f = m / (k + 1); it.tr[o] = it.lx + dx * f; it.tr[o + 1] = it.ly + dy * f; it.tr[o + 2] = s; it.ti = (it.ti + 1) % NT; }
+      if (x < 0 || y < 0 || x > r.width || y > r.height) { it.lx = -1e4; continue; }
+      if (it.lx > -1e3) {
+        const dtm = Math.max(.008, (t - it.lt) / 1000), k = Math.min(1, 2600 / (Math.hypot(x - it.lx, y - it.ly) / dtm + 1e-3));
+        it.fd.spl.push([it.lx, it.ly, x, y, (x - it.lx) / dtm * k, (y - it.ly) / dtm * k]);
+        it.fd.live = true;
       }
-      const o = it.ti * 3; it.tr[o] = x; it.tr[o + 1] = y; it.tr[o + 2] = s; it.ti = (it.ti + 1) % NT;
-      it.lx = x; it.ly = y; it.wake = 1;
+      it.lx = x; it.ly = y; it.lt = t;
     }
   };
   if (!still) {
-    addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') stir(e.clientX, e.clientY); }, { passive: true });
-    addEventListener('touchmove', (e) => { const t = e.touches[0]; if (t) stir(t.clientX, t.clientY); }, { passive: true });
+    addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') stir(e.clientX, e.clientY, e.timeStamp); }, { passive: true });
+    addEventListener('touchmove', (e) => { const t = e.touches[0]; if (t) stir(t.clientX, t.clientY, e.timeStamp); }, { passive: true });
     addEventListener('touchend', () => items.forEach((it) => { it.lx = -1e4; }), { passive: true });
   }
   figs.forEach(init);
   let rt = 0;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => items.forEach((it) => { if (it.gl) { it.ready = build(it); if (it.ready) drawItem(it, (performance.now() - t0) / 1000); } else baseMask(it); }), 200); });
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => items.forEach((it) => { if (it.gl) { it.ready = build(it); if (it.ready) drawItem(it, (performance.now() - t0) / 1000, 0); } else baseMask(it); }), 200); });
 })();
 </script>
