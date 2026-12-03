@@ -96,6 +96,8 @@ figure img { width: 100%; height: auto; display: block; }
 figure.wide, .showcase.wide { width: min(1080px, calc(100vw - 32px)); margin-left: calc(50% - min(540px, 50vw - 16px)); }
 figure.art img { --fy: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%); --fx: linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%);
   -webkit-mask-image: var(--fy), var(--fx); -webkit-mask-composite: source-in; mask-image: var(--fy), var(--fx); mask-composite: intersect; }   /* 插图上下渐隐进夜空，不留硬边 */
+figure.art { position: relative; }
+figure.art .crumb { position: absolute; pointer-events: none; z-index: 1; }   /* 边缘散出去的星屑（带假景深） */
 /* 正文背后的星尘：固定在视口，开场在它上面盖住 */
 .dust { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 .hero { z-index: 1; }
@@ -671,5 +673,120 @@ html.rv .col > .rvi.in { opacity: 1; transform: none; }
     if (!on && o > .6) { on = true; box.classList.add('play'); clearTimeout(tm); tm = setTimeout(() => type(1), 650); }
     else if (on && o < .05) { on = false; box.classList.remove('play'); clearTimeout(tm); typed.textContent = ''; }
   }).observe(card, { attributes: true, attributeFilter: ['style'] });
+})();
+</script>
+
+<script>
+(() => {
+  // 插图边缘碎成星屑，带一点假景深：
+  // 遮罩在边缘那一圈由实心变成一颗颗小点（静态）；图在视口里时，边缘有少量取自原图颜色的碎屑往外飘散。
+  // 碎屑分前后：焦平面上的小而清楚，靠近镜头的大、虚、淡，飘得更快，滚动时视差也更大。减少动态效果时只留静态的点状边缘。
+  const figs = [...document.querySelectorAll('figure.art')];
+  if (!figs.length) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(max-width: 700px)').matches;
+  const BY = .14, BX = .06, PAD = 72, phoneMask = matchMedia('(max-width: 700px)').matches;
+  const sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  const cover = (u, v) => Math.min(sm(Math.min(v, 1 - v) / BY), sm(Math.min(u, 1 - u) / BX));   // 0 在图外沿，1 在实心区
+  const items = [];
+  const mask = (it) => {
+    const { img } = it, w = img.clientWidth, h = img.clientHeight;
+    if (!w || !h) return;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    // 原来那段柔和渐隐打底；边带里再撒圆点：靠里的小而实（在焦内），越往外越大、越虚、越淡（失焦），像碎成了星屑
+    const g = c.getContext('2d'), D = g.createImageData(w, h), A = D.data;
+    for (let y = 0; y < h; y++) { const v = (y + .5) / h; for (let x = 0; x < w; x++) A[(y * w + x) * 4 + 3] = Math.pow(cover((x + .5) / w, v), 1.35) * 255; }
+    g.putImageData(D, 0, 0);
+    const band = w * h - (w - 2 * w * BX) * (h - 2 * h * BY), n = Math.round(band / (phoneMask ? 26 : 34));
+    for (let i = 0; i < n; i++) {
+      const u = Math.random(), v = Math.random(), a = cover(u, v);
+      if (a >= .97 || Math.random() > .08 + a) continue;
+      const blur = Math.pow(1 - a, 1.6), x = u * w, y = v * h, e = Math.min(x, w - x, y, h - y);   // e：离图边的像素
+      if (blur < .25) { g.fillStyle = `rgba(0,0,0,${(.7 + .3 * a).toFixed(2)})`; g.beginPath(); g.arc(x, y, Math.min(e, .6 + Math.random() * 1.1), 0, 6.2832); g.fill(); continue; }
+      const r = Math.min(e * .9, 1.5 + blur * (2 + Math.random() * 7));                            // 圆斑不碰图边，否则会被切出一条直线
+      if (r < 1) continue;
+      const al = (.65 - blur * .4) * Math.min(1, e / 24), gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(0,0,0,${al.toFixed(2)})`); gr.addColorStop(.55, `rgba(0,0,0,${(al * .75).toFixed(2)})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
+    }
+    const url = `url(${c.toDataURL('image/png')})`;
+    img.style.webkitMaskImage = url; img.style.maskImage = url;
+    img.style.webkitMaskSize = '100% 100%'; img.style.maskSize = '100% 100%';
+    img.style.webkitMaskComposite = 'source-over'; img.style.maskComposite = 'add';
+    it.w = w; it.h = h;
+    if (it.cv) {
+      const d = Math.min(2, devicePixelRatio || 1);
+      it.cv.width = (w + PAD * 2) * d; it.cv.height = (h + PAD * 2) * d; it.d = d;
+      Object.assign(it.cv.style, { left: (img.offsetLeft - PAD) + 'px', top: (img.offsetTop - PAD) + 'px', width: (w + PAD * 2) + 'px', height: (h + PAD * 2) + 'px' });
+    }
+  };
+  const sample = (it) => {   // 缩小一份原图取色
+    try {
+      const c = document.createElement('canvas'); c.width = 96; c.height = Math.max(1, Math.round(96 * it.img.naturalHeight / it.img.naturalWidth));
+      const g = c.getContext('2d'); g.drawImage(it.img, 0, 0, c.width, c.height);
+      it.px = g.getImageData(0, 0, c.width, c.height); return true;
+    } catch (e) { return false; }
+  };
+  let raf = 0, last = 0;
+  const kick = () => { if (!raf && !document.hidden) raf = requestAnimationFrame(loop); };
+  const init = (fig) => {
+    const img = fig.querySelector('img'), it = { fig, img, bits: [], on: false, acc: 0 };
+    items.push(it);
+    if (!still) { it.cv = document.createElement('canvas'); it.cv.className = 'crumb'; it.cv.setAttribute('aria-hidden', 'true'); fig.append(it.cv); it.g = it.cv.getContext('2d'); }
+    const go = () => { mask(it); if (it.cv && !sample(it)) { it.cv.remove(); it.cv = null; } kick(); };
+    img.complete && img.naturalWidth ? go() : img.addEventListener('load', go, { once: true });
+    if (it.cv) new IntersectionObserver(([e]) => { it.on = e.isIntersecting; kick(); }, { rootMargin: '80px' }).observe(fig);
+  };
+  const RATE = phone ? 12 : 22;
+  const spawn = (it) => {
+    let u, v, a;
+    for (let k = 0; k < 12; k++) { u = Math.random(); v = Math.random(); a = cover(u, v); if (a < .85 && Math.random() < a * 1.4) break; }
+    if (a >= .85) return;
+    const P = it.px, ix = Math.min(P.width - 1, u * P.width | 0), iy = Math.min(P.height - 1, v * P.height | 0), o = (iy * P.width + ix) * 4;
+    if ((P.data[o] + P.data[o + 1] + P.data[o + 2]) / 3 < 26) return;   // 太暗的地方不散，散出去也看不见
+    // 往最近的那条边外面飘，带一点向上
+    const sx = Math.min(u, 1 - u) / BX * BY, sy = Math.min(v, 1 - v);
+    let nx = 0, ny = 0;
+    if (sy <= sx) ny = v < .5 ? -1 : 1; else nx = u < .5 ? -1 : 1;
+    // 景深：z 0 = 焦平面（小而清楚），z 1 = 靠近镜头（大、虚、淡、快）
+    const z = Math.random() < .22 ? .55 + Math.random() * .45 : Math.random() * .2;
+    const sp = (6 + Math.random() * 14) * (1 + z * 1.6);
+    it.bits.push({ x: u * it.w + PAD + nx * z * 30, y: v * it.h + PAD + ny * z * 30, vx: nx * sp + (Math.random() - .5) * 8, vy: ny * sp - 4 - Math.random() * 6 + (Math.random() - .5) * 8,
+      t: 0, life: 2 + Math.random() * 3, z, r: .6 + Math.random() * 1.4 + z * z * 12, c: `${P.data[o]},${P.data[o + 1]},${P.data[o + 2]}`, tw: Math.random() * 6.28, s0: scrollY });
+  };
+  function loop(now) {
+    raf = 0;
+    const dt = last ? Math.min(.05, (now - last) / 1000) : .016; last = now;
+    const sy = scrollY;
+    let live = false;
+    for (const it of items) {
+      if (!it.cv || !it.px || !it.w) continue;
+      if (it.on) { it.acc += dt * RATE; while (it.acc >= 1) { it.acc--; spawn(it); } }
+      if (!it.on && !it.bits.length) continue;
+      const g = it.g;
+      g.setTransform(it.d, 0, 0, it.d, 0, 0); g.clearRect(0, 0, it.w + PAD * 2, it.h + PAD * 2);
+      g.globalCompositeOperation = 'lighter';
+      it.bits = it.bits.filter((b) => {
+        b.t += dt; if (b.t > b.life) return false;
+        b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= .995; b.vy *= .995;
+        const k = b.t / b.life, al = Math.sin(Math.PI * Math.min(1, k * 1.4)) * (1 - k) * (.75 + .25 * Math.sin(b.t * 5 + b.tw));
+        const y = b.y - (sy - b.s0) * b.z * .25, r = b.r * (1 - k * .3);   // 越近视差越大
+        if (b.z < .3) {                                                     // 焦平面：实心小点
+          g.fillStyle = `rgba(${b.c},${(al * .9).toFixed(3)})`;
+          g.beginPath(); g.arc(b.x, y, r, 0, 6.2832); g.fill();
+        } else {                                                            // 失焦：软圆斑，越近越大越淡
+          const A = al * (.5 - b.z * .3), gr = g.createRadialGradient(b.x, y, 0, b.x, y, r);
+          gr.addColorStop(0, `rgba(${b.c},${A.toFixed(3)})`); gr.addColorStop(.6, `rgba(${b.c},${(A * .8).toFixed(3)})`); gr.addColorStop(1, `rgba(${b.c},0)`);
+          g.fillStyle = gr; g.beginPath(); g.arc(b.x, y, r, 0, 6.2832); g.fill();
+        }
+        return true;
+      });
+      live = true;
+    }
+    if (live && !document.hidden) raf = requestAnimationFrame(loop); else last = 0;
+  }
+  document.addEventListener('visibilitychange', kick);
+  figs.forEach(init);
+  let rt = 0;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => items.forEach(mask), 200); });
 })();
 </script>
