@@ -75,9 +75,11 @@ td .step { font: 400 12px var(--f-mono); color: var(--ink-soft); margin-right: 8
 figure { margin: 24px 0 8px; display: grid; gap: 12px; }
 figure img { width: 100%; height: auto; display: block; }
 figure.wide, .showcase.wide { width: min(1080px, calc(100vw - 32px)); margin-left: calc(50% - min(540px, 50vw - 16px)); }
-figure.art img { --fy: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%); --fx: linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%);
-  -webkit-mask-image: var(--fy), var(--fx); -webkit-mask-composite: source-in; mask-image: var(--fy), var(--fx); mask-composite: intersect; }   /* 插图上下渐隐进夜空，不留硬边 */
-figure.art { position: relative; }
+html, body { overflow-x: clip; }
+figure.art, figure.art.wide { position: relative; width: 100vw; margin-left: calc(50% - 50vw); }   /* 插图通栏铺满屏宽 */
+figure.art img { max-height: 100vh; max-height: 100svh; object-fit: cover; object-position: 50% 45%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%); }   /* 上下渐隐进夜空，左右贴屏边 */
+figure.art figcaption { width: min(660px, 100% - 32px); margin-inline: auto; }
 figure.art .crumb { position: absolute; pointer-events: none; z-index: 1; }   /* 边缘由原图颜色的细碎屑片重新拼出来 */
 /* 正文背后的星尘：固定在视口，开场在它上面盖住 */
 .dust { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
@@ -670,7 +672,7 @@ html.rv .col > .rvi.in { opacity: 1; transform: none; }
   const figs = [...document.querySelectorAll('figure.art')];
   if (!figs.length) return;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(max-width: 700px)').matches;
-  const BY = .16, BX = .07, PAD = 56, VMAX = 900, DK = .05, GW = phone ? 32 : 48, SR = phone ? 30 : 44;   // VMAX 流速编码上限 px/s，DK 位移 = 流速 × DK 秒，GW 流场格数，SR 注入半径
+  const BY = .16, BX = .0001, PAD = 56, VMAX = 900, DK = .05, GW = phone ? 32 : 48, SR = phone ? 30 : 44;   // VMAX 流速编码上限 px/s，DK 位移 = 流速 × DK 秒，GW 流场格数，SR 注入半径
   const sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   const cover = (u, v) => Math.min(sm(Math.min(v, 1 - v) / BY), sm(Math.min(u, 1 - u) / BX));   // 0 在图外沿，1 在实心区
   const HI = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
@@ -795,9 +797,11 @@ gl_FragColor=vec4(col*a,a);}`;
     it.cv.width = W * d; it.cv.height = H * d;
     Object.assign(it.cv.style, { left: (img.offsetLeft - PAD) + 'px', top: (img.offsetTop - PAD) + 'px', width: W + 'px', height: H + 'px' });
     const tc = document.createElement('canvas'); tc.width = Math.round(w * d); tc.height = Math.round(h * d);
-    const tg = tc.getContext('2d'); tg.imageSmoothingQuality = 'high'; tg.drawImage(img, 0, 0, tc.width, tc.height);
+    const nw = img.naturalWidth, nh = img.naturalHeight, ks = Math.max(w / nw, h / nh), op = getComputedStyle(img).objectPosition.split(' ').map((t) => parseFloat(t) / 100);
+    const cw = w / ks, ch = h / ks, cx = (nw - cw) * (isNaN(op[0]) ? .5 : op[0]), cy = (nh - ch) * (isNaN(op[1]) ? .5 : op[1]);   // 和 object-fit: cover 裁的是同一块
+    const tg = tc.getContext('2d'); tg.imageSmoothingQuality = 'high'; tg.drawImage(img, cx, cy, cw, ch, 0, 0, tc.width, tc.height);
     const sc = document.createElement('canvas'), sw = Math.ceil(w / 2), shh = Math.ceil(h / 2); sc.width = sw; sc.height = shh;
-    const sg = sc.getContext('2d'); sg.drawImage(img, 0, 0, sw, shh);
+    const sg = sc.getContext('2d'); sg.drawImage(img, cx, cy, cw, ch, 0, 0, sw, shh);
     let px; try { px = sg.getImageData(0, 0, sw, shh).data; tg.getImageData(0, 0, 1, 1); } catch (e) { return false; }
     const P = [], N = [], C = [], K = [];
     const col = (x, y) => { const o = ((Math.min(shh - 1, y / 2 | 0)) * sw + Math.min(sw - 1, x / 2 | 0)) * 4; return [px[o] / 255 * .96, px[o + 1] / 255 * .96, px[o + 2] / 255 * .96]; };
@@ -918,4 +922,5 @@ gl_FragColor=vec4(col*a,a);}`;
   let rt = 0;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => items.forEach((it) => { if (it.gl) { it.ready = build(it); if (it.ready) drawItem(it, (performance.now() - t0) / 1000, 0); } else baseMask(it); }), 200); });
 })();
+</script>
 </script>
