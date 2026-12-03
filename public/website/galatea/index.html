@@ -98,6 +98,9 @@ html, body { overflow-x: clip; }
 figure.art, figure.art.wide { position: relative; width: 100vw; margin-left: calc(50% - 50vw); }   /* 插图通栏铺满屏宽 */
 figure.art img { max-height: 100vh; max-height: 100svh; object-fit: cover; object-position: 50% 45%;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%); }   /* 上下渐隐进夜空，左右贴屏边 */
+figure.art.tall { --tw: min(100vw, 100svh * 1200 / 1607, 760px); width: var(--tw); margin-left: calc(50% - var(--tw) / 2); }   /* 竖图保持竖版，整张放下，居中 */
+figure.art.tall img { max-height: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%), linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%), linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%); mask-composite: intersect; }
+@media (max-width: 700px) { figure.art.tall { --tw: 100vw; } figure.art.tall img { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%); } }
 figure.art figcaption { width: min(660px, 100% - 32px); margin-inline: auto; }
 figure.art .crumb { position: absolute; pointer-events: none; z-index: 1; }   /* 边缘由原图颜色的细碎屑片重新拼出来 */
 /* 正文背后的星尘：固定在视口，开场在它上面盖住 */
@@ -307,7 +310,7 @@ html.rv .col > .rvi.in { opacity: 1; transform: none; }
 
     <p>很多人心里也有这样一个角色：草稿本上画过几次的人，故事里写过的名字，一张拍得不太清楚的自拍。TA 一直在那里，只是还没有形状。Galatea 做的事，就是把 TA 刻出来，再让 TA 睁开眼睛。</p>
 
-    <figure class="art">
+    <figure class="art tall">
       <img src="assets/gen/look-back-2.jpg" data-depth="assets/depth/look-back-2-depth.png" alt="两尊残缺的石膏像虚在镜头前，她从中间的缝隙里侧身回头，一道光落在她的眼睛上" loading="lazy">
     </figure>
 
@@ -692,11 +695,11 @@ html.rv .col > .rvi.in { opacity: 1; transform: none; }
   const figs = [...document.querySelectorAll('figure.art')];
   if (!figs.length) return;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(max-width: 700px)').matches;
-  const BY = .16, BX = .0001, PAD = 56, PM = phone ? 0 : 40, PS = phone ? 24 : 36, VMAX = 900, DK = .05, GW = phone ? 32 : 48, SR = phone ? 30 : 44;   // VMAX 流速编码上限 px/s，DK 位移 = 流速 × DK 秒，GW 流场格数，SR 注入半径
+  const BY = .16, BX = .07, PAD = 56, PM = phone ? 0 : 40, PS = phone ? 24 : 36, VMAX = 900, DK = .05, GW = phone ? 32 : 48, SR = phone ? 30 : 44;   // VMAX 流速编码上限 px/s，DK 位移 = 流速 × DK 秒，GW 流场格数，SR 注入半径
   const sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-  const cover = (u, v) => Math.min(sm(Math.min(v, 1 - v) / BY), sm(Math.min(u, 1 - u) / BX));   // 0 在图外沿，1 在实心区
+  const cover = (u, v, bx) => Math.min(sm(Math.min(v, 1 - v) / BY), sm(Math.min(u, 1 - u) / bx));   // 0 在图外沿，1 在实心区
   const HI = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
-  const FL = `uniform sampler2D F,G;uniform vec2 R,P;uniform float T,A;
+  const FL = `uniform sampler2D F,G;uniform vec2 R,P;uniform float T,A,X;
 float dn(vec3 p){mat3 G=mat3(-.5715,.8149,.0966,-.278,-.303,.9115,.7721,.494,.3998);return dot(cos(G*p),sin(1.618*p*G));}
 vec3 flow(vec2 h){vec4 t=texture2D(F,h/R);
 vec2 dr=vec2(sin(h.y*.013+T*.7),cos(h.x*.011-T*.6))*.9;
@@ -728,7 +731,7 @@ void main(){uv=a;hp=B.xy+a*B.zw;vec2 q=hp/R*2.-1.;gl_Position=vec4(q.x,-q.y,0.,1
 float s1(float x){x=clamp(x,0.,1.);return x*x*(3.-2.*x);}
 void main(){vec3 f=flow(hp);vec2 w=uv-f.xy/B.zw;                    // 图顺着流场被带走
 for(int i=0;i<3;i++)w=uv-f.xy/B.zw-P/B.zw*(texture2D(G,w).r-.5);   // 假 3D：按深度错开，迭代几次让近处的边盖住远处
-float a=pow(min(s1(min(w.y,1.-w.y)/${BY}),s1(min(w.x,1.-w.x)/${BX})),1.9);
+float a=pow(min(s1(min(w.y,1.-w.y)/${BY}),s1(min(w.x,1.-w.x)/X)),1.9);
 float hs=fract(sin(dot(floor(mat2(.8,-.6,.6,.8)*hp/1.5),vec2(12.9898,78.233)))*43758.5453);
 a*=step(hs,(A-.8)/.19);                                              // 聚拢最后一段图一粒粒实起来
 vec2 ca=f.xy/B.zw*.08*f.z;                                           // 流动处一点 RGB 错开
@@ -741,7 +744,7 @@ gl_FragColor=vec4(col*a,a);}`;
     if (!w || !h) return false;
     const c = document.createElement('canvas'), mw = Math.ceil(w / 2), mh = Math.ceil(h / 2); c.width = mw; c.height = mh;
     const g = c.getContext('2d'), D = g.createImageData(mw, mh), A = D.data;
-    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) A[(y * mw + x) * 4 + 3] = cover((x + .5) / mw, (y + .5) / mh) * 255;
+    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) A[(y * mw + x) * 4 + 3] = cover((x + .5) / mw, (y + .5) / mh, it.bx) * 255;
     g.putImageData(D, 0, 0);
     const url = `url(${c.toDataURL('image/png')})`;
     img.style.webkitMaskImage = url; img.style.maskImage = url;
@@ -832,12 +835,12 @@ gl_FragColor=vec4(col*a,a);}`;
     const size = () => (phone ? .75 : 1) * (1.3 + 2.6 * Math.pow(Math.random(), 4));   // 大多很小，少数大一点
     let cell = phone ? 2.2 : 2.6;
     for (let y = 0; y < h; y += cell) for (let x = 0; x < w; x += cell) {        // 边带
-      const jx = x + Math.random() * cell, jy = y + Math.random() * cell, u = jx / w, v = jy / h, a = cover(u, v);
+      const jx = x + Math.random() * cell, jy = y + Math.random() * cell, u = jx / w, v = jy / h, a = cover(u, v, it.bx);
       if (a > .985) continue;
       const e = 1 - a;
       if (Math.random() > Math.pow(a, .9) * .95 + .05) continue;   // 越往外越稀
       const c = col(jx, jy); if (lum(c) < .16) continue;        // 太暗的在夜空里成了黑点，省掉
-      const sx = Math.min(u, 1 - u) / BX * BY, sy = Math.min(v, 1 - v); let nx = 0, ny = 0;
+      const sx = Math.min(u, 1 - u) / it.bx * BY, sy = Math.min(v, 1 - v); let nx = 0, ny = 0;
       if (sy <= sx) ny = v < .5 ? -1 : 1; else nx = u < .5 ? -1 : 1;
       nx += (Math.random() - .5) * .8; ny += (Math.random() - .5) * .8;
       const push = e * e * Math.random() * 42;
@@ -849,7 +852,7 @@ gl_FragColor=vec4(col*a,a);}`;
     cell = phone ? 2.4 : 2.8;
     for (let y = 0; y < h; y += cell) for (let x = 0; x < w; x += cell) {        // 图里面：平时看不见，只在流动的地方出现
       const jx = x + Math.random() * cell, jy = y + Math.random() * cell;
-      if (cover(jx / w, jy / h) < .3) continue;
+      if (cover(jx / w, jy / h, it.bx) < .3) continue;
       const c = col(jx, jy); if (lum(c) < .3) continue;        // 只留亮的，流动时浮在图上不会显成黑点
       P.push(jx + PAD, jy + PAD); N.push(0, 0); C.push(c[0], c[1], c[2], .95);
       K.push(0, Math.random(), -1, size()); Gd.push(dep(jx, jy));
@@ -868,19 +871,19 @@ gl_FragColor=vec4(col*a,a);}`;
     if (!it.ftex) it.ftex = tex(gl, gl.LINEAR);
     gl.bindTexture(gl.TEXTURE_2D, it.ftex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, it.fd.gw, it.fd.gh, 0, gl.RGBA, gl.UNSIGNED_BYTE, it.fd.px);
     gl.viewport(0, 0, it.cv.width, it.cv.height);
-    gl.useProgram(qd.pr); gl.uniform2f(qd.u.R, W, H); gl.uniform4f(qd.u.B, PAD, PAD, w, h); gl.uniform1i(qd.u.I, 0); gl.uniform1i(qd.u.F, 1); gl.uniform1i(qd.u.G, 2);
+    gl.useProgram(qd.pr); gl.uniform2f(qd.u.R, W, H); gl.uniform4f(qd.u.B, PAD, PAD, w, h); gl.uniform1i(qd.u.I, 0); gl.uniform1i(qd.u.F, 1); gl.uniform1i(qd.u.G, 2); gl.uniform1f(qd.u.X, it.bx);
     gl.useProgram(pt.pr); gl.uniform2f(pt.u.R, W, H); gl.uniform1f(pt.u.D, d); gl.uniform1i(pt.u.F, 1); gl.uniform1i(pt.u.G, 2);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     return true;
   };
   const bind = (gl, o) => { gl.useProgram(o.pr); for (const [bb, loc, size] of o.at) { gl.bindBuffer(gl.ARRAY_BUFFER, bb); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); } };
   const init = (fig) => {
-    const img = fig.querySelector('img'), it = { fig, img, on: false, ready: false, lx: -1e4, ly: -1e4, lt: 0, A: still ? 1 : 0, px: 0, py: 0 };
+    const img = fig.querySelector('img'), it = { fig, img, on: false, ready: false, lx: -1e4, ly: -1e4, lt: 0, A: still ? 1 : 0, px: 0, py: 0, bx: fig.classList.contains('tall') && !phone ? BX : 1e-4 };   // 竖图不通栏，左右也碎成屑
     items.push(it);
     const cv = document.createElement('canvas'); cv.className = 'crumb'; cv.setAttribute('aria-hidden', 'true');
     const gl = cv.getContext('webgl', { premultipliedAlpha: true, antialias: false, alpha: true, preserveDrawingBuffer: true });
     if (gl && gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) > 0) {
-      const pt = prog(gl, VS, FS, ['R', 'T', 'A', 'D', 'S', 'F', 'G', 'P']), qd = prog(gl, VQ, FQ, ['R', 'B', 'I', 'F', 'G', 'T', 'A', 'P']), dk = prog(gl, VD, FD, []);
+      const pt = prog(gl, VS, FS, ['R', 'T', 'A', 'D', 'S', 'F', 'G', 'P']), qd = prog(gl, VQ, FQ, ['R', 'B', 'I', 'F', 'G', 'T', 'A', 'P', 'X']), dk = prog(gl, VD, FD, []);
       if (pt && qd && dk) {
         Object.assign(it, { cv, gl, pt, qd, dk, mm: gl.getExtension('EXT_blend_minmax') });
         gl.enable(gl.BLEND);
