@@ -236,7 +236,8 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     dlg.querySelector('.cd-no').textContent = '.' + String(cur + 1).padStart(3, '0');
     dlg.classList.remove('enter'); void dlg.offsetWidth; dlg.classList.add('enter');
     stage.classList.remove('live', 'failed'); stage.classList.add('loading'); pct.textContent = '0%';
-    const id = ++S.loadId;
+    const id = ++S.loadId, t0 = performance.now(), cached = bufs.has(d.model);
+    const report = (ok, error) => dispatchEvent(new CustomEvent('galatea:showcase', { detail: { type: 'model_load', model: d.model, ok, error, cached, ms: Math.round(performance.now() - t0) } }));   // 给 analytics.js
     // 换角色时立刻撤下旧模型（不然旧模型还在画布上动，新角色的封面在底下，看起来两个叠在一起）
     if (S.vrm) { scene.remove(S.vrm.scene); VRMUtils.deepDispose(S.vrm.scene); S.vrm = null; S.mixer = null; S.actions = {}; S.current = null; }
     if (S.look) { scene.remove(S.look); S.look = null; }
@@ -253,8 +254,8 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       if (vrm.lookAt) { const t = new THREE.Object3D(); scene.add(t); vrm.lookAt.target = t; S.look = t; }
       scene.add(vrm.scene); frame();
       await play(S.motion);
-      stage.classList.remove('loading'); stage.classList.add('live');
-    } catch (e) { console.error(e); stage.classList.remove('loading'); stage.classList.add('failed'); }
+      stage.classList.remove('loading'); stage.classList.add('live'); if (id === S.loadId) report(true);
+    } catch (e) { console.error(e); stage.classList.remove('loading'); stage.classList.add('failed'); if (id === S.loadId) report(false, e && e.message); }
   }
 
   function tick() {

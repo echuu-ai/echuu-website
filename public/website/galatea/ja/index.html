@@ -361,7 +361,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
     <div class="loadbar" aria-hidden="true"><span>読み込み中</span><b id="load-pct"></b></div>
     <canvas id="scene" aria-hidden="true"></canvas>
     <div class="scrim"></div>
-    <a class="brand" href="https://www.echuu.live" aria-label="Echuu"><img src="assets/logo-white.png" alt="Echuu"></a>
+    <a class="brand" href="https://www.echuu.live?utm_source=blog&amp;utm_medium=galatea&amp;utm_campaign=galatea_launch&amp;utm_content=header_logo" data-cta="header_logo" aria-label="Echuu"><img src="assets/logo-white.png" alt="Echuu"></a>
     <nav class="langs" aria-label="Language"><a href="/website/galatea/" hreflang="zh-CN" lang="zh-CN">中文</a><a href="/website/galatea/en/" hreflang="en" lang="en">EN</a><a href="/website/galatea/ja/" hreflang="ja" lang="ja" aria-current="page">日本語</a><a href="/website/galatea/ko/" hreflang="ko" lang="ko">한국어</a></nav>
     <div class="title" id="title">
       <div class="date">2026.11.28 · Echuu</div>
@@ -586,7 +586,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
 
     <h2 id="start"><span class="k">(6)</span><i class="plate" style="--p:url(assets/plate/crescent.svg);--pr:1.68;--pf:-1" aria-hidden="true"></i><i class="glyph" style="--g:url(assets/glyph/heart.svg?v=2)" aria-hidden="true"></i><span class="tt">はじめ方</span></h2>
     <p>Galatea は Echuu のベータ版として順次公開中です。Echuu にログインし、ホームで「配信者を作成」を選んでください。招待リンクで友だちを誘うこともできます。</p>
-    <a class="cta" href="https://www.echuu.live/galatea">Galatea をひらく</a>
+    <a class="cta" href="https://www.echuu.live/galatea?utm_source=blog&amp;utm_medium=galatea&amp;utm_campaign=galatea_launch&amp;utm_content=start_open_galatea" data-cta="start_open_galatea">Galatea をひらく</a>
 
     <div class="foot"><span>© 2026 Echuu</span><span>Galatea · ベータ</span></div>
   </div>
@@ -604,6 +604,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
 </script>
 <script type="module" src="galatea-vrm.js?v=21"></script>
 <script type="module" src="showcase.js?v=22"></script>
+<script src="analytics.js?v=1" defer></script>
 <script>
 (() => {
   // 滚动：整段开场是一卷影片，进度交给渲染器（推进星星 → 相遇 → 四步），文字卡跟着进度出现

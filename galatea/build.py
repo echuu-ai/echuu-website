@@ -136,6 +136,12 @@ def page(loc):
     html = html.replace(HEAD_OLD, head)
     langs = ''.join(f'<a href="{path(l)}" hreflang="{META[l]["lang"]}" lang="{META[l]["lang"]}"' + (' aria-current="page"' if l == loc else '') + f'>{LABEL[l]}</a>' for l in LOCS)
     html = html.replace('{{LANGS}}', langs)
+    # 去产品的入口（data-cta）带上 UTM，产品那边能认出是博客带来的；utm_content 是入口的名字（事件清单见 ANALYTICS.md）
+    def utm(mm):
+        url, cta = mm.group(1), mm.group(2)
+        q = f'utm_source=blog&amp;utm_medium=galatea&amp;utm_campaign=galatea_launch&amp;utm_content={cta}'
+        return f'href="{url}{"&amp;" if "?" in url else "?"}{q}" data-cta="{cta}"'
+    html = re.sub(r'href="(https://[^"]*echuu\.live[^"]*)" data-cta="([\w-]+)"', utm, html)
     # <base> 指向共用资源目录，目录里的锚点要写成本页完整路径，不然会跳到中文页
     html = re.sub(r'href="#([\w-]+)"', lambda mm: f'href="{path(loc)}#{mm.group(1)}"', html)
     return f'<!doctype html>\n<html lang="{m["lang"]}">\n' + html, missing
@@ -143,7 +149,7 @@ def page(loc):
 if __name__ == '__main__':
     site = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(HERE)   # 默认：本仓库根目录
     out = os.path.join(site, 'public', 'website', 'galatea')
-    for f in ('galatea-vrm.js', 'showcase.js'): shutil.copy(os.path.join(HERE, f), os.path.join(out, f))
+    for f in ('galatea-vrm.js', 'showcase.js', 'analytics.js'): shutil.copy(os.path.join(HERE, f), os.path.join(out, f))
     na = os.path.join(NOTES_DIR, 'assets')
     if os.path.isdir(na) and any(not x.startswith('.') for x in os.listdir(na)):
         shutil.copytree(na, os.path.join(out, 'assets', 'notes'), dirs_exist_ok=True, ignore=shutil.ignore_patterns('.*'))
