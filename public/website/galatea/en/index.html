@@ -127,9 +127,9 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .faq dd { margin: 0; padding: 0 0 20px; font-size: 17px; line-height: 1.85; color: var(--ink); border-bottom: 1px solid var(--rule); text-wrap: pretty; }
 /* 角色并排：像一排人站着；鼠标放上去变成流动的蓝色剪影，头顶冒一句话；点开是全屏的细节 */
 .cast { width: 100vw; margin-left: calc(50% - 50vw); display: grid; gap: 18px; }
-.cast-row { --fh: clamp(300px, 30vw, 440px); display: flex; align-items: flex-end; justify-content: center; padding: 120px max(16px, 3vw) 8px; overflow-x: auto; scrollbar-width: none; }
+.cast-row { --fh: clamp(200px, 22.5vw, 420px); display: flex; align-items: flex-end; justify-content: safe center; padding: 120px max(16px, 3vw) 8px; overflow-x: auto; scrollbar-width: none; }
 .cast-row::-webkit-scrollbar { display: none; }
-.cast-fig { position: relative; flex: 0 0 auto; height: calc(var(--fh) * var(--s)); aspect-ratio: var(--w) / var(--h); margin: 0 calc(var(--fh) * -.012); padding: 0; border: 0; background: none; cursor: pointer; color: inherit; font: inherit; }
+.cast-fig { position: relative; flex: 0 0 auto; height: calc(var(--fh) * var(--s)); aspect-ratio: var(--w) / var(--h); margin: 0 calc(var(--fh) * -.036); padding: 0; border: 0; background: none; cursor: pointer; color: inherit; font: inherit; }
 .cast-img, .cast-sil { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cast-img { object-fit: contain; object-position: 50% 100%; transition: filter .5s ease, opacity .35s ease, transform .5s cubic-bezier(.2,.7,.2,1); }
 .cast-sil { -webkit-mask: var(--m) center bottom / contain no-repeat; mask: var(--m) center bottom / contain no-repeat; opacity: 0; transition: opacity .35s ease;
@@ -143,6 +143,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .cast-bub::after { content: ""; position: absolute; top: calc(100% - 1px); border: 8px solid transparent; border-top: 14px solid #1d7cf2; }
 .cast-bub.r::after { left: 16px; border-left-width: 2px; } .cast-bub.l::after { right: 16px; border-right-width: 2px; }
 .cast-bub b { font: 500 11px/1.4 var(--f-mono); letter-spacing: .08em; opacity: .8; } .cast-name { font-weight: 600; }
+.cast-fig:hover, .cast-fig:focus-visible { z-index: 3; }   /* 站得挤，悬停的那个站到前面 */
 .cast-row:hover .cast-fig:not(:hover) .cast-img { filter: brightness(.5) saturate(.6); }
 .cast-fig:hover .cast-img, .cast-fig:focus-visible .cast-img { opacity: 0; }
 .cast-fig:hover .cast-sil, .cast-fig:focus-visible .cast-sil { opacity: 1; animation-play-state: running; }
@@ -205,8 +206,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
   .cd-mark { top: 32px; left: 20px; transform: none; font-size: 11px; }
   .cd-info { top: auto; bottom: 150px; left: 20px; right: 20px; max-width: none; z-index: 3; } .cd-say { font-size: 14px; }
   .cd-ref { left: 14px; right: auto; top: 64px; bottom: auto; width: 88px; }
-  .cast-detail .sc-motions { left: 16px; right: 16px; bottom: 20px; max-width: none; justify-content: center; }
-  .cast-detail .sc-motion { padding: 9px 14px; font-size: 13px; }
+  .cast-detail .sc-motions { left: 12px; right: 12px; bottom: 20px; max-width: none; justify-content: center; flex-wrap: nowrap; gap: 6px; }
+  .cast-detail .sc-motion { padding: 10px 10px; font-size: 13px; }
   .cd-prev, .cd-next { top: auto; bottom: 86px; } .cd-prev { left: auto; right: 72px; transform: none; } .cd-next { left: auto; right: 20px; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .cast-sil, .cd-light, .cd-grain, .cd-head { animation: none !important; } .cast-detail.enter .cd-flash { animation: none; } }
@@ -418,7 +419,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
     </div>
 
     <h2 id="cases"><span class="k">(3)</span>See them move</h2>
-    <p>Nine characters made during the beta, each in a different style. Hover over one to hear what they have to say; open one to turn them all the way round, next to the reference image they were made from.</p>
+    <p>Fourteen characters made during the beta, each in a different style. Hover over one to hear what they have to say; open one to turn them all the way round, next to the reference image they were made from.</p>
     <section class="cast" id="showcase" aria-label="See them move" data-model-base="assets/models/">
       <div class="cast-row">
         <button class="cast-fig" type="button" data-model="auto-catgirl" data-ref="assets/cast/auto-catgirl-ref.jpg" data-head="assets/cast/auto-catgirl-head.webp" style="--w:322;--h:1100;--s:1;--m:url(assets/cast/auto-catgirl.webp)">
@@ -429,33 +430,53 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
           <img class="cast-img" src="assets/cast/auto-sliteyes.webp" alt="" width="297" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
           <span class="cast-bub r"><b>Galatea .002</b><span class="cast-name">Man in a kimono</span><span class="cast-say">Narrow eyes don’t mean I’m not watching.</span></span>
         </button>
+        <button class="cast-fig" type="button" data-model="hl-nailv" data-ref="assets/cast/hl-nailv-ref.jpg" data-head="assets/cast/hl-nailv-head.webp" style="--w:505;--h:1100;--s:1.03;--m:url(assets/cast/hl-nailv.webp)">
+          <img class="cast-img" src="assets/cast/hl-nailv.webp" alt="" width="505" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
+          <span class="cast-bub r"><b>Galatea .003</b><span class="cast-name">Flowers and long hair</span><span class="cast-say">I wear a different flower every day. Today’s is white.</span></span>
+        </button>
         <button class="cast-fig" type="button" data-model="auto-sleepy" data-ref="assets/cast/auto-sleepy-ref.jpg" data-head="assets/cast/auto-sleepy-head.webp" style="--w:358;--h:1100;--s:0.98;--m:url(assets/cast/auto-sleepy.webp)">
           <img class="cast-img" src="assets/cast/auto-sleepy.webp" alt="" width="358" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
-          <span class="cast-bub r"><b>Galatea .003</b><span class="cast-name">Boy in a hoodie</span><span class="cast-say">Nothing’s playing in these headphones. I just don’t feel like talking.</span></span>
+          <span class="cast-bub r"><b>Galatea .004</b><span class="cast-name">Boy in a hoodie</span><span class="cast-say">Nothing’s playing in these headphones. I just don’t feel like talking.</span></span>
+        </button>
+        <button class="cast-fig" type="button" data-model="gamer-diet-305" data-ref="assets/cast/gamer-diet-305-ref.jpg" data-head="assets/cast/gamer-diet-305-head.webp" style="--w:468;--h:1100;--s:1.0;--m:url(assets/cast/gamer-diet-305.webp)">
+          <img class="cast-img" src="assets/cast/gamer-diet-305.webp" alt="" width="468" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
+          <span class="cast-bub r"><b>Galatea .005</b><span class="cast-name">Gamer girl</span><span class="cast-say">The controller’s strapped to my leg. Always ready for a round.</span></span>
         </button>
         <button class="cast-fig" type="button" data-model="auto-chibi-boy" data-ref="assets/cast/auto-chibi-boy-ref.jpg" data-head="assets/cast/auto-chibi-boy-head.webp" style="--w:520;--h:948;--s:0.62;--m:url(assets/cast/auto-chibi-boy.webp)">
           <img class="cast-img" src="assets/cast/auto-chibi-boy.webp" alt="" width="520" height="948" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
-          <span class="cast-bub r"><b>Galatea .004</b><span class="cast-name">Kid in a raincoat</span><span class="cast-say">Is it raining? Then I’m going puddle-jumping.</span></span>
+          <span class="cast-bub r"><b>Galatea .006</b><span class="cast-name">Kid in a raincoat</span><span class="cast-say">Is it raining? Then I’m going puddle-jumping.</span></span>
+        </button>
+        <button class="cast-fig" type="button" data-model="charu-302" data-ref="assets/cast/charu-302-ref.jpg" data-head="assets/cast/charu-302-head.webp" style="--w:520;--h:1095;--s:0.98;--m:url(assets/cast/charu-302.webp)">
+          <img class="cast-img" src="assets/cast/charu-302.webp" alt="" width="520" height="1095" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
+          <span class="cast-bub r"><b>Galatea .007</b><span class="cast-name">Black-and-white frills</span><span class="cast-say">Seven layers of skirt. I walk very carefully.</span></span>
         </button>
         <button class="cast-fig" type="button" data-model="tfa-violet" data-ref="assets/cast/tfa-violet-ref.jpg" data-head="assets/cast/tfa-violet-head.webp" style="--w:327;--h:1100;--s:1;--m:url(assets/cast/tfa-violet.webp)">
           <img class="cast-img" src="assets/cast/tfa-violet.webp" alt="" width="327" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
-          <span class="cast-bub r"><b>Galatea .005</b><span class="cast-name">Agent in violet</span><span class="cast-say">The boots are magnetic. Sorry about the noise.</span></span>
+          <span class="cast-bub l"><b>Galatea .008</b><span class="cast-name">Agent in violet</span><span class="cast-say">The boots are magnetic. Sorry about the noise.</span></span>
         </button>
         <button class="cast-fig" type="button" data-model="auto-semireal" data-ref="assets/cast/auto-semireal-ref.jpg" data-head="assets/cast/auto-semireal-head.webp" style="--w:353;--h:1100;--s:1;--m:url(assets/cast/auto-semireal.webp)">
           <img class="cast-img" src="assets/cast/auto-semireal.webp" alt="" width="353" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
-          <span class="cast-bub r"><b>Galatea .006</b><span class="cast-name">Woman in a trench coat</span><span class="cast-say">I’m a little more realistic than the others. Don’t mind me.</span></span>
+          <span class="cast-bub l"><b>Galatea .009</b><span class="cast-name">Woman in a trench coat</span><span class="cast-say">I’m a little more realistic than the others. Don’t mind me.</span></span>
+        </button>
+        <button class="cast-fig" type="button" data-model="taffy-302" data-ref="assets/cast/taffy-302-ref.jpg" data-head="assets/cast/taffy-302-head.webp" style="--w:383;--h:1100;--s:0.95;--m:url(assets/cast/taffy-302.webp)">
+          <img class="cast-img" src="assets/cast/taffy-302.webp" alt="" width="383" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
+          <span class="cast-bub l"><b>Galatea .010</b><span class="cast-name">Pink hair, tiny top hat</span><span class="cast-say">The hat’s small because all the ideas are in my head.</span></span>
         </button>
         <button class="cast-fig" type="button" data-model="auto-wizard" data-ref="assets/cast/auto-wizard-ref.jpg" data-head="assets/cast/auto-wizard-head.webp" style="--w:459;--h:1100;--s:1.04;--m:url(assets/cast/auto-wizard.webp)">
           <img class="cast-img" src="assets/cast/auto-wizard.webp" alt="" width="459" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
-          <span class="cast-bub l"><b>Galatea .007</b><span class="cast-name">Wizard in a star robe</span><span class="cast-say">I’ve counted every star on this robe.</span></span>
+          <span class="cast-bub l"><b>Galatea .011</b><span class="cast-name">Wizard in a star robe</span><span class="cast-say">I’ve counted every star on this robe.</span></span>
+        </button>
+        <button class="cast-fig" type="button" data-model="marine-face" data-ref="assets/cast/marine-face-ref.jpg" data-head="assets/cast/marine-face-head.webp" style="--w:438;--h:1100;--s:1.03;--m:url(assets/cast/marine-face.webp)">
+          <img class="cast-img" src="assets/cast/marine-face.webp" alt="" width="438" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
+          <span class="cast-bub l"><b>Galatea .012</b><span class="cast-name">Pirate captain</span><span class="cast-say">The eyepatch is for looks. The ship is real.</span></span>
         </button>
         <button class="cast-fig" type="button" data-model="fp-cool-man" data-ref="assets/cast/fp-cool-man-ref.jpg" data-head="assets/cast/fp-cool-man-head.webp" style="--w:378;--h:1100;--s:1.04;--m:url(assets/cast/fp-cool-man.webp)">
           <img class="cast-img" src="assets/cast/fp-cool-man.webp" alt="" width="378" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
-          <span class="cast-bub l"><b>Galatea .008</b><span class="cast-name">Man in a black coat</span><span class="cast-say">The glasses are for show. The cold shoulder is real.</span></span>
+          <span class="cast-bub l"><b>Galatea .013</b><span class="cast-name">Man in a black coat</span><span class="cast-say">The glasses are for show. The cold shoulder is real.</span></span>
         </button>
         <button class="cast-fig" type="button" data-model="full-sweater" data-ref="assets/cast/full-sweater-ref.jpg" data-head="assets/cast/full-sweater-head.webp" style="--w:354;--h:1100;--s:0.97;--m:url(assets/cast/full-sweater.webp)">
           <img class="cast-img" src="assets/cast/full-sweater.webp" alt="" width="354" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
-          <span class="cast-bub l"><b>Galatea .009</b><span class="cast-name">White hair, big sweater</span><span class="cast-say">The sweater’s a size too big. On purpose.</span></span>
+          <span class="cast-bub l"><b>Galatea .014</b><span class="cast-name">White hair, big sweater</span><span class="cast-say">The sweater’s a size too big. On purpose.</span></span>
         </button>
       </div>
       <p class="note">All models were generated by Galatea during the beta; the motions come from Echuu’s motion library. Each model is about 12 MB and only downloads when you open it.</p>
