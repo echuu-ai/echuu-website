@@ -141,22 +141,32 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
     repeating-linear-gradient(172deg, rgba(150,215,255,.0) 0 14px, rgba(150,215,255,.28) 18px, rgba(150,215,255,0) 26px), linear-gradient(180deg, #2f7bff 0%, #1442d6 45%, #0a1e7a 100%);
   animation: castflow 2.4s linear infinite paused; }
 @keyframes castflow { from { background-position: 0 130%, 0 0, 0 0, 0 0; } to { background-position: 0 -130%, 0 0, 0 -104px, 0 0; } }
-.cast-bub { position: absolute; bottom: calc(100% + 6px); z-index: 2; display: grid; gap: 2px; width: max-content; max-width: 264px; padding: 9px 14px 10px; text-wrap: balance; border-radius: 18px; background: #1d7cf2; color: #fff; text-align: left;
+.cast-bub { position: absolute; bottom: calc(var(--fh) * 1.06 + 14px); z-index: 2; display: grid; gap: 2px; width: max-content; max-width: 264px; padding: 9px 14px 10px; text-wrap: balance; border-radius: 18px; background: #1d7cf2; color: #fff; text-align: left;
   font: 400 14px/1.45 var(--f-serif); opacity: 0; transform: translateY(8px) scale(.94); transform-origin: 20% 100%; transition: opacity .25s ease, transform .35s cubic-bezier(.2,.9,.3,1.3); pointer-events: none; }
 .cast-bub.r { left: 40%; } .cast-bub.l { right: 40%; transform-origin: 80% 100%; }
 .cast-bub::after { content: ""; position: absolute; top: calc(100% - 1px); border: 8px solid transparent; border-top: 14px solid #1d7cf2; }
 .cast-bub.r::after { left: 16px; border-left-width: 2px; } .cast-bub.l::after { right: 16px; border-right-width: 2px; }
 .cast-bub b { font: 500 11px/1.4 var(--f-mono); letter-spacing: .08em; opacity: .8; } .cast-name { font-weight: 600; }
 .cast-fig:hover, .cast-fig:focus-visible { z-index: 3; }   /* 站得挤，悬停的那个站到前面 */
+.cast-fig[aria-expanded="true"] .cast-img { filter: drop-shadow(0 0 10px rgba(110, 185, 255, .75)) brightness(1.06); }   /* 下面正在展示的那个 */
 .cast-row:hover .cast-fig:not(:hover) .cast-img { filter: brightness(.5) saturate(.6); }
 .cast-fig:hover .cast-img, .cast-fig:focus-visible .cast-img { opacity: 0; }
 .cast-fig:hover .cast-sil, .cast-fig:focus-visible .cast-sil { opacity: 1; animation-play-state: running; }
 .cast-fig:hover .cast-bub, .cast-fig:focus-visible .cast-bub { opacity: 1; transform: none; }
 .cast-fig:hover, .cast-fig:focus-visible { z-index: 3; filter: drop-shadow(0 0 22px rgba(70, 150, 255, .55)); outline: none; }
+/* 有 WebGL 时：悬停的液光由 showcase.js 画在 .cast-gl 上（和主产品第一步 loading 同一道 shader），CSS 渐变只是兜底 */
+.cast-gl { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: filter .5s ease; }
+.cast-row.gl .cast-sil { display: none; }
+.cast-row.gl .cast-fig:hover .cast-img, .cast-row.gl .cast-fig:focus-visible .cast-img { opacity: 1; }
+.cast-row.gl .cast-img { transition: filter .5s ease, transform .5s cubic-bezier(.2,.7,.2,1); }   /* 画布和图在悬停为 0 时一模一样，直接换不用淡 */
+.cast-row.gl .cast-fig.glon .cast-img { opacity: 0; }
+.cast-fig.glon .cast-gl { opacity: 1; }
+.cast-fig[aria-expanded="true"] .cast-gl { filter: drop-shadow(0 0 10px rgba(110, 185, 255, .75)) brightness(1.06); }
+.cast-row:hover .cast-fig:not(:hover) .cast-gl { filter: brightness(.5) saturate(.6); }
 .cast .note { width: min(660px, 100% - 32px); margin: 0 auto; }
 @media (hover: none), (max-width: 760px) { .cast-row { justify-content: flex-start; padding-top: 24px; --fh: 300px; scroll-snap-type: x proximity; } .cast-fig { scroll-snap-align: center; margin: 0 2px; } .cast-bub { display: none; } }
 /* 细节：左边大特写，中间一行字，右边可以转的 3D；打光、颗粒、进场的一道闪 */
-.cast-detail { position: fixed; inset: 0; z-index: 60; overflow: hidden; color: #eaf3ff; background: radial-gradient(90% 70% at 72% 60%, #10256e 0%, #060c26 55%, #020309 100%); }
+.cast-detail { position: relative; height: clamp(560px, 80vh, 820px); overflow: hidden; -webkit-mask: linear-gradient(180deg, transparent, #000 6%, #000 97%, transparent); mask: linear-gradient(180deg, transparent, #000 6%, #000 97%, transparent); color: #eaf3ff; background: radial-gradient(90% 70% at 72% 60%, #10256e 0%, #060c26 55%, #020309 100%); }
 .cast-detail[hidden] { display: none; }
 .cd-light { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(40% 55% at 22% 40%, rgba(120,190,255,.18), transparent 70%), linear-gradient(105deg, transparent 40%, rgba(160,210,255,.07) 48%, transparent 56%); mix-blend-mode: screen; animation: cdleak 9s ease-in-out infinite alternate; }
 @keyframes cdleak { from { transform: translateX(-4%); } to { transform: translateX(6%); } }
@@ -176,7 +186,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .cd-ref figcaption { font: 500 10px/1.3 var(--f-mono); letter-spacing: .1em; color: #334; }
 /* 3D 舞台的基础样式（细节页里用） */
 .sc-stage { touch-action: pan-y; overflow: hidden; }
-.cd-stage canvas { -webkit-mask: linear-gradient(90deg, transparent, #000 14%); mask: linear-gradient(90deg, transparent, #000 14%); }   /* 3D 画布左边缘和页面底色融开 */
+/* 电脑上 3D 画布铺满整块：右边全身、左边特写（showcase.js 里两台机位合成）；字和按钮压在上面 */
+@media (min-width: 761px) { .cd-stage { left: 0; width: 100%; } .cd-cone { left: 54%; } .cast-detail .sc-load, .cast-detail .sc-tip, .cast-detail .sc-fail { left: 77%; } }
 .sc-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .3s ease; cursor: grab; } .sc-stage:not(.live) canvas { opacity: 0; } .sc-stage.dragging canvas { cursor: grabbing; }
 .sc-load, .sc-tip, .sc-fail { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .14em; white-space: nowrap; display: flex; gap: 8px; pointer-events: none; }
 .sc-load { top: 50%; opacity: 0; transition: opacity .3s ease; } .sc-stage.loading .sc-load { opacity: 1; }
@@ -204,6 +215,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .cast-detail.enter .cd-info, .cast-detail.enter .cd-ref, .cast-detail.enter .cd-mark { animation: cdrise .9s cubic-bezier(.2,.7,.2,1) .25s both; }
 @keyframes cdrise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
 .cast-detail .sc-load, .cast-detail .sc-tip, .cast-detail .sc-fail { color: #cfe6ff; }
+@media (min-width: 761px) { .cast-detail .sc-tip { bottom: calc(max(24px, 4vh) + 58px); } }   /* 让开下面那排动作按钮 */
 @media (max-width: 760px) {
   .cd-stage canvas { -webkit-mask: none; mask: none; }
   .cd-stage { -webkit-mask: linear-gradient(180deg, transparent, #000 7%, #000 93%, transparent); mask: linear-gradient(180deg, transparent, #000 7%, #000 93%, transparent); }
@@ -507,7 +519,32 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
           <span class="cast-bub l"><b>Galatea .013</b><span class="cast-name">白发毛衣</span><span class="cast-say">毛衣大了一号，故意的。</span></span>
         </button>
       </div>
-      <p class="note">模型都由 Galatea 在内测中生成，动作来自 Echuu 的动作库。每个模型约 12 MB，点开才下载。</p>
+      <div class="cast-detail" id="cast-detail" role="region" aria-label="会动的 TA" hidden>
+        <div class="cd-light" aria-hidden="true"></div>
+        <img class="cd-head" alt="" aria-hidden="true">
+        <div class="cd-mark" aria-hidden="true"><span>GALATEA</span><b class="cd-no"></b></div>
+        <div class="cd-stage sc-stage">
+          <div class="cd-cone" aria-hidden="true"></div>
+          <canvas class="sc-canvas" aria-label="可以拖动旋转的 3D 角色"></canvas>
+          <div class="sc-load"><span>正在下载 3D 模型</span><b class="sc-pct"></b></div>
+          <p class="sc-tip">拖动可以转身</p>
+          <p class="sc-fail">模型没有加载出来，换一个试试</p>
+        </div>
+        <div class="cd-info"><h3 class="cd-name"></h3><p class="cd-say"></p></div>
+        <figure class="cd-ref"><img class="sc-ref" alt=""><figcaption>你给的参考</figcaption></figure>
+        <div class="sc-motions" role="group" aria-label="动作">
+          <button class="sc-motion" type="button" data-motion="idle" aria-pressed="true">待机</button>
+          <button class="sc-motion" type="button" data-motion="wave" aria-pressed="false">挥手</button>
+          <button class="sc-motion" type="button" data-motion="talk" aria-pressed="false">说话</button>
+          <button class="sc-motion" type="button" data-motion="sing" aria-pressed="false">唱歌</button>
+          <button class="sc-motion" type="button" data-motion="dance" aria-pressed="false">跳舞</button>
+        </div>
+        <button class="cd-nav cd-prev" type="button" aria-label="上一个"><span aria-hidden="true">←</span></button>
+        <button class="cd-nav cd-next" type="button" aria-label="下一个"><span aria-hidden="true">→</span></button>
+        <button class="cd-close" type="button" aria-label="关闭"><span aria-hidden="true">✕</span></button>
+        <div class="cd-grain" aria-hidden="true"></div><div class="cd-flash" aria-hidden="true"></div>
+      </div>
+      <p class="note">模型都由 Galatea 在内测中生成，动作来自 Echuu 的动作库。</p>
     </section>
 
     <figure class="wide art">
@@ -553,31 +590,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
   </div>
 </main>
 
-<div class="cast-detail" id="cast-detail" role="dialog" aria-modal="true" aria-label="会动的 TA" hidden>
-  <div class="cd-light" aria-hidden="true"></div>
-  <img class="cd-head" alt="" aria-hidden="true">
-  <div class="cd-mark" aria-hidden="true"><span>GALATEA</span><b class="cd-no"></b></div>
-  <div class="cd-stage sc-stage">
-    <div class="cd-cone" aria-hidden="true"></div>
-    <canvas class="sc-canvas" aria-label="可以拖动旋转的 3D 角色"></canvas>
-    <div class="sc-load"><span>正在下载 3D 模型</span><b class="sc-pct"></b></div>
-    <p class="sc-tip">拖动可以转身</p>
-    <p class="sc-fail">模型没有加载出来，换一个试试</p>
-  </div>
-  <div class="cd-info"><h3 class="cd-name"></h3><p class="cd-say"></p></div>
-  <figure class="cd-ref"><img class="sc-ref" alt=""><figcaption>你给的参考</figcaption></figure>
-  <div class="sc-motions" role="group" aria-label="动作">
-    <button class="sc-motion" type="button" data-motion="idle" aria-pressed="true">待机</button>
-    <button class="sc-motion" type="button" data-motion="wave" aria-pressed="false">挥手</button>
-    <button class="sc-motion" type="button" data-motion="talk" aria-pressed="false">说话</button>
-    <button class="sc-motion" type="button" data-motion="sing" aria-pressed="false">唱歌</button>
-    <button class="sc-motion" type="button" data-motion="dance" aria-pressed="false">跳舞</button>
-  </div>
-  <button class="cd-nav cd-prev" type="button" aria-label="上一个"><span aria-hidden="true">←</span></button>
-  <button class="cd-nav cd-next" type="button" aria-label="下一个"><span aria-hidden="true">→</span></button>
-  <button class="cd-close" type="button" aria-label="关闭"><span aria-hidden="true">✕</span></button>
-  <div class="cd-grain" aria-hidden="true"></div><div class="cd-flash" aria-hidden="true"></div>
-</div>
+
 
 <script type="importmap">
 { "imports": {
@@ -588,7 +601,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
 } }
 </script>
 <script type="module" src="galatea-vrm.js?v=21"></script>
-<script type="module" src="showcase.js?v=21"></script>
+<script type="module" src="showcase.js?v=22"></script>
 <script>
 (() => {
   // 滚动：整段开场是一卷影片，进度交给渲染器（推进星星 → 相遇 → 四步），文字卡跟着进度出现

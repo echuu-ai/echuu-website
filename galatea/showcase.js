@@ -1,12 +1,12 @@
-// 「会动的 TA」：一排角色并排站着（预先渲染好的抠图），点开一个才下载它的真实模型（每个约 12 MB，gzip 存放，浏览器里解压），
-// 全屏细节里慢慢转一整圈，也可以拖动转身；动作来自 Echuu 的 vrma 动作库，切换时淡入淡出；说话 / 唱歌时嘴跟着动。
+// 「会动的 TA」：一排角色并排站着（预先渲染好的抠图），点开一个才下载它的真实模型（gzip 存放，浏览器里解压），
+// 细节就在这一排下面展开，慢慢转一整圈，也可以拖动转身；悬停时角色身上流过和主产品第一步 loading 同一道蓝色液光；动作来自 Echuu 的 vrma 动作库，切换时淡入淡出；说话 / 唱歌时嘴跟着动。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-vrm-animation';
 (function () {
@@ -33,9 +33,10 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     return new Response(stream).arrayBuffer();
   }
 
+  let cam2 = null, dual = null;   // 左边特写镜头
   let renderer, scene, cam, clock, started = false, visible = false, composer = null, bloom = null, useBloom = false;
   const FX = {};   // 背景、浮光、地面光圈
-  const S = { vrm: null, mixer: null, actions: {}, current: null, motion: 'idle', yaw: 0, vyaw: 0, drag: null, key: null, loadId: 0, mouth: 0, blinkAt: 2 };
+  const S = { shot: 0, shotAt: 0, swayAt: -9, swayAmp: 0, tgt: null, vrm: null, mixer: null, actions: {}, current: null, motion: 'idle', yaw: 0, vyaw: 0, drag: null, key: null, loadId: 0, mouth: 0, blinkAt: 2 };
   const motionClips = {};   // 动作只下载一次
   const MOTIONS = ['idle', 'wave', 'talk', 'sing', 'dance'];
 
@@ -43,6 +44,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
     scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(24, 1, .05, 100); clock = new THREE.Clock();
+    cam2 = new THREE.PerspectiveCamera(22, 1, .02, 100); cam2.layers.enable(1);
     // 打光：像拍人像——前上方一盏大而软的暖主光照脸，正面低处一点冷补光，正后上方一盏很亮的暖逆光把头发和肩膀边缘打亮，两侧再各一盏淡的冷轮廓
     scene.add(new THREE.HemisphereLight(0xeef1ff, 0x262a3c, .6));
     const key = new THREE.DirectionalLight(0xfff0e2, 1.35); key.position.set(-.35, 2.6, 2.6); scene.add(key);
@@ -53,8 +55,8 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     buildFX();
     // 泛光：画布自己画和页面一样的夜色底，才能让光晕真的晕开（透明画布上光晕会被裁掉）
     composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
-    composer.addPass(new RenderPass(scene, cam));
-    bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .26, .7, 1.05); composer.addPass(bloom);   // 柔焦：亮处轻轻晕开一层
+    dual = makeDual(); composer.addPass(dual);   // 右边全身、左边特写，一次合成，后面的泛光和十字光两边一起吃
+    bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .3, .66, 1.02); composer.addPass(bloom);   // 柔焦：亮处晕开
     composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } },   // 调色：抬一点黑、压一点对比，高光略暖
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 t = texture2D(tDiffuse, vUv); vec3 c = t.rgb;
@@ -69,9 +71,55 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     requestAnimationFrame(tick);
   }
+  // 左边的特写：同一个模型，第二台机位按骨骼找脸、头发、胸口、裙摆、侧脸，轮流慢推；切镜头时闪一下光，同时扭一下胯，让头发和裙子的弹簧骨甩起来
+  // d：按身高的距离；hd：按头的大小（头骨到头顶）的最小距离，Q 版大头也不会怼到眼睛上；hy：瞄准点在头骨上方几个头高
+  const SHOTS = [
+    { bone: 'head', hy: .32, a: 10, e: 4, d: .56, hd: 4.1, dur: 4.2, w: .1 },             // 脸
+    { bone: 'head', hy: .05, a: 152, e: 12, d: .8, hd: 5.4, dur: 3.8, w: .46 },           // 背后的头发
+    { bone: 'upperChest', alt: 'chest', dy: .01, a: -26, e: 6, d: .62, hd: 3.4, dur: 3.6, w: .14 },   // 胸口的领结、饰品
+    { bone: 'hips', dy: -.07, a: 38, e: -8, d: .9, hd: 3.8, dur: 3.8, w: .5 },             // 腰和裙摆
+    { bone: 'head', hy: .3, a: -64, e: 3, d: .58, hd: 4.1, dur: 3.6, w: .2 },             // 侧脸
+  ];
+  function makeDual() {
+    const opt = { type: THREE.HalfFloatType }, rtL = new THREE.WebGLRenderTarget(1, 1, opt), rtR = new THREE.WebGLRenderTarget(1, 1, opt);
+    const quad = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tL: { value: rtL.texture }, tR: { value: rtR.texture }, uFlash: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform sampler2D tL, tR; uniform float uFlash; varying vec2 vUv;
+        void main(){ vec4 l = texture2D(tL, vUv), r = texture2D(tR, vUv);
+          l.rgb *= .8 * mix(.5, 1., smoothstep(0., .55, length((vUv - vec2(0., 1.)) * vec2(1.5, 1.))));   // 特写稍压一点曝光；左上角压暗，名字和台词读得清
+          l.rgb = l.rgb * (1. + uFlash * 1.5) + uFlash * vec3(.2, .28, .42) * smoothstep(.62, .2, vUv.x);
+          gl_FragColor = mix(l, r, smoothstep(.47, .6, vUv.x)); }` }));
+    const p = new Pass();
+    p.setSize = (w, h) => { rtL.setSize(w, h); rtR.setSize(w, h); };
+    p.render = (r, write) => {
+      r.setRenderTarget(rtR); r.clear(); r.render(scene, cam);
+      r.setRenderTarget(rtL); r.clear(); r.render(scene, cam2);
+      r.setRenderTarget(p.renderToScreen ? null : write); quad.render(r);
+    };
+    p.quad = quad; return p;
+  }
+  const _v = new THREE.Vector3();
+  function closeup(t, dt) {
+    const hb = (n) => S.vrm.humanoid.getRawBoneNode(n);
+    let age = t - S.shotAt, sh = SHOTS[S.shot];
+    if (!reduced && age > sh.dur) { S.shot = (S.shot + 1) % SHOTS.length; S.shotAt = t; age = 0; sh = SHOTS[S.shot]; S.swayAt = t; S.swayAmp = sh.w * (S.shot % 2 ? -1 : 1); S.tgt = null; }
+    const node = hb(sh.bone) || (sh.alt && hb(sh.alt)) || hb('head');
+    const hgt = S.box.getSize(_v).y, hd = hb('head'); hd.getWorldPosition(_v); const headH = Math.max(.08, S.box.max.y - _v.y);
+    node.getWorldPosition(_v); _v.y += sh.hy != null ? sh.hy * headH : sh.dy * hgt;
+    if (!S.tgt) S.tgt = _v.clone(); else S.tgt.lerp(_v, 1 - Math.exp(-dt * 5));   // 镜头跟着人走，有一点点拖后
+    const k = reduced ? 0 : Math.min(1, age / sh.dur), ease = k * k * (3 - 2 * k);
+    const ang = S.yaw + THREE.MathUtils.degToRad(sh.a + 9 * ease), el = THREE.MathUtils.degToRad(sh.e), d = Math.max(sh.d * hgt, sh.hd * headH) * (1 - .14 * ease);
+    cam2.position.set(S.tgt.x + Math.sin(ang) * Math.cos(el) * d, S.tgt.y + Math.sin(el) * d, S.tgt.z + Math.cos(ang) * Math.cos(el) * d); cam2.lookAt(S.tgt);
+    const su = FX.spark.material.uniforms; su.uT.value = reduced ? 1.3 : t; su.uC.value.copy(S.tgt); su.uR.value = d * .32; su.uPx.value = Math.min(window.devicePixelRatio || 1, 1.5);
+    dual.quad.material.uniforms.uFlash.value = reduced ? 0 : Math.exp(-age * 6.5) * .85;
+  }
   function resize() {
     if (!renderer) return;
-    const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); frame();
+    const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false);
+    // 电脑上画布铺满整块：全身那台机位只占右边 46%（和原来一样取景），特写那台占左边 56%
+    if (innerWidth > 760) { cam.aspect = w * .46 / h; cam.setViewOffset(w * .46, h, -w * .54, 0, w, h); cam2.aspect = w * .56 / h; cam2.setViewOffset(w * .56, h, 0, 0, w, h); }
+    else { cam.aspect = w / h; cam.clearViewOffset(); }
+    cam.updateProjectionMatrix(); frame();
     // 手机上 3D 层下面还压着侧脸背景，所以手机不画底、不做泛光（浮光和光圈照样有）
     useBloom = innerWidth > 760; FX.bg.visible = useBloom; renderer.setClearColor(0x000000, 0);
     if (useBloom) {
@@ -123,6 +171,21 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: 'uniform float uOn; varying vec2 vUv; void main(){ vec2 q = (vUv - .5) * vec2(2.2, 1.); float d = length(q) * 2.; float k = exp(-d * d * 2.6) * smoothstep(1., .55, length((vUv - .5) * 2.)); vec3 c = vec3(1., .9, .8) * k * .28 * uOn; gl_FragColor = vec4(c, c.b); }' }));
     FX.halo.visible = false; FX.halo.renderOrder = -5; scene.add(FX.halo);
+    // 特写里的闪光点：只有特写机位看得见（layer 1），一闪一闪，亮到能拉出十字光
+    const NS = 16, ss = new Float32Array(NS * 4); for (let i = 0; i < ss.length; i++) ss[i] = Math.random();
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NS * 3), 3)); sg.setAttribute('aSeed', new THREE.BufferAttribute(ss, 4));
+    FX.spark = new THREE.Points(sg, new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uC: { value: new THREE.Vector3() }, uR: { value: .2 }, uPx: { value: 1 } },
+      vertexShader: `attribute vec4 aSeed; uniform float uT, uR, uPx; uniform vec3 uC; varying float vA;
+        void main(){ float life = 1.4 + aSeed.w * 1.6, ph = fract(uT / life + aSeed.x * 7.13), cyc = floor(uT / life + aSeed.x * 7.13);
+          vec3 r = fract(vec3(.137, .713, .371) * (cyc * 3.1 + aSeed.y * 17.) + aSeed.zxy) * 2. - 1.;   // 每闪一次换个位置
+          vec3 p = uC + r * vec3(uR, uR * 1.2, uR * .8); vec4 mv = viewMatrix * vec4(p, 1.);
+          vA = pow(sin(ph * 3.14159), 3.); gl_PointSize = min(uPx * (40. + 50. * aSeed.z * aSeed.z), 96.); gl_Position = projectionMatrix * mv; }`,
+      // 十字星：亮芯 + 上下长、左右短的两道细光芒（HDR，泛光会再给它晕一圈）
+      fragmentShader: `varying float vA; void main(){ vec2 q = (gl_PointCoord - .5) * 2.;
+        float core = exp(-dot(q, q) * 22.), ry = exp(-abs(q.x) * 38.) * pow(max(0., 1. - abs(q.y)), 2.), rx = exp(-abs(q.y) * 38.) * pow(max(0., 1. - abs(q.x) * 1.3), 2.5);
+        vec3 c = vec3(.9, .96, 1.) * (core * 7. + (rx + ry) * 5.) * vA; gl_FragColor = vec4(c, 1.); }`,
+      transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
+    FX.spark.frustumCulled = false; FX.spark.layers.set(1); scene.add(FX.spark);
     FX.born = -1;
   }
   // 卡通材质边缘轻轻泛白（偏暖），像逆光里的人
@@ -186,7 +249,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       const gltf = await parse(buf); if (id !== S.loadId) { VRMUtils.deepDispose(gltf.scene); return; }
       const vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); vrm.scene.traverse((o) => { o.frustumCulled = false; }); aura(vrm);
       if (S.vrm) { scene.remove(S.vrm.scene); VRMUtils.deepDispose(S.vrm.scene); }   // 理论上已撤下，留作保险
-      S.vrm = vrm; S.box = null; S.mixer = new THREE.AnimationMixer(vrm.scene); S.actions = {}; S.current = null; S.yaw = -.5; S.vyaw = 0;
+      S.vrm = vrm; S.box = null; S.shot = 0; S.shotAt = clock.elapsedTime; S.swayAt = -9; S.tgt = null; S.mixer = new THREE.AnimationMixer(vrm.scene); S.actions = {}; S.current = null; S.yaw = -.5; S.vyaw = 0;
       if (vrm.lookAt) { const t = new THREE.Object3D(); scene.add(t); vrm.lookAt.target = t; S.look = t; }
       scene.add(vrm.scene); frame();
       await play(S.motion);
@@ -214,7 +277,12 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       em.setValue('happy', S.motion === 'dance' || S.motion === 'wave' ? .35 : 0);
     }
     if (S.look) S.look.position.copy(cam.position);
+    // 切镜头那一下扭一下胯再回来，头发、裙摆、蝴蝶结这些弹簧骨就会甩起来
+    const sa = t - S.swayAt;
+    if (!reduced && S.swayAmp && (sa < 2.5 || Math.abs(S.swayAmp) > .4)) { const hip = S.vrm.humanoid.getNormalizedBoneNode('hips'), sp = S.vrm.humanoid.getNormalizedBoneNode('spine');
+      const sw = S.swayAmp * Math.exp(-sa * 2.2) * Math.sin(sa * 9) + (Math.abs(S.swayAmp) > .4 ? .07 * Math.sin(t * 3.4) : 0); if (hip) hip.rotateY(sw); if (sp) sp.rotateY(-sw * .45); }
     S.vrm.update(dt);
+    if (useBloom) closeup(t, dt);
     // 出场：地面的光和身后的光慢慢亮起，浮尘先往上扬一下再慢下来
     const u = FX.motes.material.uniforms, age = FX.born < 0 ? 0 : t - FX.born, ease = 1 - Math.pow(1 - Math.min(1, age / 1.2), 3);
     u.uT.value = reduced ? 20 : t; u.uOn.value = Math.min(1, age / .6); FX.halo.material.uniforms.uOn.value = Math.min(1, age / 1.2) * (.85 + .15 * Math.sin(t * 1.3)); u.uBurst.value = reduced ? 0 : Math.max(0, 1 - age / 1.6);
@@ -222,20 +290,26 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     if (useBloom) composer.render(dt); else renderer.render(scene, cam);
   }
 
-  // 打开 / 关闭全屏细节
+  // 点一个人：细节直接在这一排下面展开（不再是全屏的二级页）；再点同一个人收起
+  let onScreen = true;
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; visible = !dlg.hidden && onScreen; }).observe(dlg);
+  const mark = (tab) => tabs.forEach((t) => t.setAttribute('aria-expanded', t === tab ? 'true' : 'false'));
   function open(tab) {
-    opener = tab; dlg.hidden = false; document.documentElement.style.overflow = 'hidden'; visible = true;
-    sfx('open'); show(tab); requestAnimationFrame(() => { if (renderer) resize(); });
-    dlg.querySelector('.cd-close').focus({ preventScroll: true });
+    if (!dlg.hidden && opener === tab) { close(); return; }
+    const first = dlg.hidden; opener = tab; dlg.hidden = false; visible = true; mark(tab);
+    sfx(first ? 'open' : 'step'); show(tab); requestAnimationFrame(() => { if (renderer) resize(); });
+    if (first) requestAnimationFrame(() => dlg.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' }));
   }
   function close() {
     if (dlg.hidden) return;
-    sfx('close'); dlg.hidden = true; visible = false; document.documentElement.style.overflow = ''; S.loadId++;
+    sfx('close'); dlg.hidden = true; visible = false; S.loadId++; mark(null);
     if (S.vrm) { scene.remove(S.vrm.scene); VRMUtils.deepDispose(S.vrm.scene); S.vrm = null; S.mixer = null; S.actions = {}; S.current = null; }
-    if (opener) opener.focus({ preventScroll: true });
+    if (opener && dlg.contains(document.activeElement)) opener.focus({ preventScroll: true });
+    opener = null;
   }
-  const step = (k) => { sfx('step'); show(tabs[(cur + k + tabs.length) % tabs.length]); };
+  const step = (k) => { const t = tabs[(cur + k + tabs.length) % tabs.length]; sfx('step'); opener = t; mark(t); show(t); t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
   tabs.forEach((t) => {
+    t.setAttribute('aria-controls', 'cast-detail'); t.setAttribute('aria-expanded', 'false');
     t.addEventListener('click', () => open(t));
     t.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sfx('hover'); });
   });
@@ -246,10 +320,83 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     if (e.key === 'Escape') close();
     else if (e.key === 'ArrowRight' && !e.target.closest('.sc-motions')) step(1);
     else if (e.key === 'ArrowLeft' && !e.target.closest('.sc-motions')) step(-1);
-    else if (e.key === 'Tab') {   // 焦点留在细节里
-      const f = [...dlg.querySelectorAll('button')]; const i = f.indexOf(document.activeElement);
-      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
-    }
   });
   motions.forEach((b) => b.addEventListener('click', () => { sfx('step'); play(b.dataset.motion); }));
+  // 悬停的液光：和主产品第一步 loading 角色（characterHoverMaterial.ts）同一个公式。
+  // 一个共用的 WebGL 画布把抠图按「线性空间混色再转回 sRGB」画好，再贴到每个角色自己的 2D 画布上，这样变暗、发光这些 CSS 滤镜照样生效。
+  (function liquid() {
+    const gl0 = document.createElement('canvas');
+    const gl = gl0.getContext('webgl', { premultipliedAlpha: false, alpha: true, antialias: false });
+    if (!gl) return;   // 没有 WebGL 就用 CSS 的渐变流光
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 a; varying vec2 uv; void main(){ uv = a * .5 + .5; gl_Position = vec4(a, 0., 1.); }'));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `precision highp float; varying vec2 uv; uniform sampler2D img; uniform float hover, t, aspect, tall;
+      vec3 lin(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
+      vec3 srgb(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+      float h(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+        return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y),
+                   mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+      float fbm(vec3 p){ float v = 0., a = .5; for (int i = 0; i < 4; i++) { v += a * n3(p); p = p * 2.03 + 1.7; a *= .5; } return v; }
+      void main(){
+        vec4 o = texture2D(img, uv); if (o.a < .004) discard;
+        // 立绘当作站着的人：高约 1.6 m × 自身比例，身体中线往前鼓一点，让纹路像贴着身体流
+        float x = (uv.x - .5) * aspect * tall; vec3 p = vec3(x, uv.y * tall, .18 * cos((uv.x - .5) * 3.14159));
+        // 主产品的流向和配色不变，叠两层噪声：先把坐标扭一扭（带子会蜿蜒、分叉），再给相位加一点乱流，最后撒细碎的水面高光
+        vec3 q = p + vec3(fbm(p * 2.1 + vec3(0., 0., t * .22)), fbm(p * 2.1 + vec3(5.2, 1.3, -t * .18)), 0.) * .42;
+        float flow = sin(q.y * 7.5 + q.x * 4.0 + sin(q.z * 6.0 + q.y * 3.5 - t * .8) * 1.7 - t * 1.6 + (fbm(q * 3.4 - vec3(0., t * .35, 0.)) - .5) * 3.2) * .5 + .5;
+        vec3 c = mix(vec3(.0, .48, .95), vec3(.0, .82, 1.0), smoothstep(.12, .55, flow));
+        c = mix(c, vec3(1.0), smoothstep(.48, .86, flow));
+        float glint = fbm(q * 11. + vec3(0., -t * .9, t * .3));
+        c = mix(c, vec3(.75, .95, 1.), smoothstep(.62, .82, glint) * .45);
+        gl_FragColor = vec4(srgb(mix(lin(o.rgb), c, hover * .88)), o.a); }`));
+    gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const aLoc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(aLoc); gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
+    const U = {}; ['img', 'hover', 't', 'aspect', 'tall'].forEach((k) => { U[k] = gl.getUniformLocation(prog, k); });
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.clearColor(0, 0, 0, 0);
+    const row = root.querySelector('.cast-row'); row.classList.add('gl');
+    const st = new Map();   // 每个角色：悬停程度、目标、贴图、自己的画布
+    const live = new Set(); let raf = 0, last = 0;
+    function get(fig) {
+      let s = st.get(fig); if (s) return s;
+      const img = fig.querySelector('.cast-img'), c = document.createElement('canvas'); c.className = 'cast-gl'; c.setAttribute('aria-hidden', 'true');
+      img.after(c); s = { fig, img, c, ctx: c.getContext('2d'), tex: null, h: 0, to: 0 }; st.set(fig, s); return s;
+    }
+    function draw(s, t) {
+      if (!s.tex) { if (!s.img.complete || !s.img.naturalWidth) return false;
+        s.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.img);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+      const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(s.fig.clientWidth * dpr), h = Math.round(s.fig.clientHeight * dpr);
+      if (!w || !h) return false;
+      if (gl0.width !== w || gl0.height !== h) { gl0.width = w; gl0.height = h; }
+      if (s.c.width !== w || s.c.height !== h) { s.c.width = w; s.c.height = h; }
+      gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindTexture(gl.TEXTURE_2D, s.tex);
+      const e = s.h * s.h * (3 - 2 * s.h);
+      gl.uniform1f(U.hover, e); gl.uniform1f(U.t, t); gl.uniform1f(U.aspect, w / h); gl.uniform1f(U.tall, 1.6 * (+getComputedStyle(s.fig).getPropertyValue('--s') || 1));
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      s.ctx.clearRect(0, 0, w, h); s.ctx.drawImage(gl0, 0, 0); return true;
+    }
+    function tick(now) {
+      raf = 0; const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; const t = reduced ? 3 : now / 1000;
+      for (const s of live) {
+        s.h = reduced ? s.to : s.h + Math.sign(s.to - s.h) * Math.min(Math.abs(s.to - s.h), dt / .35);
+        const ok = draw(s, t);
+        if (ok) s.fig.classList.add('glon');
+        if (s.to === 0 && s.h === 0) { s.fig.classList.remove('glon'); live.delete(s); }
+      }
+      if (live.size && (!reduced || [...live].some((s) => s.h !== s.to || !s.fig.classList.contains('glon')))) raf = requestAnimationFrame(tick); else last = 0;
+    }
+    const set = (fig, on) => { const s = get(fig); s.to = on ? 1 : 0; live.add(s); if (!raf) raf = requestAnimationFrame(tick); };
+    tabs.forEach((f) => {
+      f.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') set(f, true); });
+      f.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch' && document.activeElement !== f) set(f, false); });
+      f.addEventListener('focus', () => { if (f.matches(':focus-visible')) set(f, true); });
+      f.addEventListener('blur', () => { if (!f.matches(':hover')) set(f, false); });
+    });
+  })();
 })();
