@@ -81,7 +81,8 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     { bone: 'head', hy: .3, a: -64, e: 3, d: .58, hd: 4.1, dur: 3.6, w: .2 },             // 侧脸
   ];
   function makeDual() {
-    const opt = { type: THREE.HalfFloatType }, rtL = new THREE.WebGLRenderTarget(1, 1, opt), rtR = new THREE.WebGLRenderTarget(1, 1, opt);
+    // 抗锯齿：后期链里的离屏画布默认不带 MSAA（画布自己的 antialias 管不到这里），两台机位各开 4x 多重采样
+    const opt = { type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float') ? 4 : 0 }, rtL = new THREE.WebGLRenderTarget(1, 1, opt), rtR = new THREE.WebGLRenderTarget(1, 1, opt);
     const quad = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tL: { value: rtL.texture }, tR: { value: rtR.texture }, uFlash: { value: 0 }, uVert: { value: 0 }, uSeam: { value: new THREE.Vector2(.47, .6) } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       // 电脑：特写在左、全身在右（uVert=0，按 x 分）；手机：特写在上、全身在下（uVert=1，按 y 分）
@@ -129,7 +130,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     // 两种尺寸都画底、做泛光（手机上原来那层侧脸背景由特写代替）
     useBloom = true; FX.bg.visible = true; renderer.setClearColor(0x000000, 0);
     if (useBloom) {
-      const pr = Math.min(window.devicePixelRatio || 1, 1.5); composer.setPixelRatio(pr); composer.setSize(w, h);
+      const pr = Math.min(window.devicePixelRatio || 1, 2); composer.setPixelRatio(pr); composer.setSize(w, h);   // 手机屏是 3x，1.5 太糊、边缘发锯；封顶 2
       const r = stage.getBoundingClientRect(); FX.bg.material.uniforms.uOff.value.set(r.left, r.top); FX.bg.material.uniforms.uRes.value.set(w, h); FX.bg.material.uniforms.uView.value.set(innerWidth, innerHeight);
     }
     FX.motes.material.uniforms.uPx.value = Math.min(window.devicePixelRatio || 1, 2) * (h / 900);
@@ -197,6 +198,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
   // 卡通材质边缘轻轻泛白（偏暖），像逆光里的人
   function aura(vrm) {
     vrm.scene.traverse((o) => { if (!o.material) return; for (const m of [].concat(o.material)) {
+      if (m.alphaTest > 0 && !m.transparent) { m.alphaToCoverage = true; m.needsUpdate = true; }   // 头发、睫毛这类镂空贴图：配合 MSAA 让镂空边缘也平滑
       if (!m.isMToonMaterial) continue;
       m.parametricRimColorFactor.setRGB(.42, .38, .34); m.parametricRimFresnelPowerFactor = 4.5; m.parametricRimLiftFactor = 0; m.rimLightingMixFactor = .55;
     } });
