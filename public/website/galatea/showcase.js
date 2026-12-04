@@ -125,8 +125,8 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     const U2 = dual.quad.material.uniforms;
     // 电脑：左边 col 宽是字栏（名字、台词、参考图、翻页），特写在 col 到 62% 之间，全身在右边 46%
     // 手机：上面 34% 是特写，下面留 BAND 高的一条放名字和台词（和 CSS 的 .cd-info 对齐），再往下是全身
-    if (innerWidth > 760) { const col = Math.max(300, w * .25), cw = w * .68 - col; S.d2 = 1.15;   // 特写窗比原来窄，退远一点免得挤
-      const bh = h - 110; cam.aspect = w * .46 / bh; cam.setViewOffset(w * .46, bh, -w * .54, 0, w, h);   // 全身脚下让出 110px 给提示和动作按钮 cam2.aspect = cw / h; cam2.setViewOffset(cw, h, -col, 0, w, h);
+    if (innerWidth > 760) { const col = Math.max(300, w * .25), cw = w * .68 - col; S.d2 = 1;
+      const bh = h - 110; cam.aspect = w * .46 / bh; cam.setViewOffset(w * .46, bh, -w * .54, 0, w, h); cam2.aspect = cw / h; cam2.setViewOffset(cw, h, -col, 0, w, h);   // 全身脚下让出 110px 给提示和动作按钮
       U2.uVert.value = 0; U2.uSeam.value.set(.55, .66); U2.uIn.value.set((col - 70) / w, (col + 110) / w); }
     else { const BAND = 170, top = h * .34, bh = Math.max(200, h - 140 - top - BAND);
       cam.aspect = w / bh; cam.setViewOffset(w, bh, 0, -(top + BAND), w, h); cam2.aspect = w / top; cam2.setViewOffset(w, top, 0, 0, w, h);
