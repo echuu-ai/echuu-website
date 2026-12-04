@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-vrm-animation';
 (function () {
@@ -42,17 +43,23 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
     scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(24, 1, .05, 100); clock = new THREE.Clock();
-    // 打光：顶上一盏偏暖的主光（和画面里的光锥对上），正面一点冷的补光，两侧背后很亮的蓝色轮廓光把人从夜色里勾出来
-    scene.add(new THREE.HemisphereLight(0xd6e6ff, 0x1a2858, .95));
-    const key = new THREE.DirectionalLight(0xfff0dc, 1.5); key.position.set(-.5, 3.4, 2.2); scene.add(key);
-    const fill = new THREE.DirectionalLight(0x9cc4ff, .35); fill.position.set(.8, .4, 3); scene.add(fill);
-    const rim = new THREE.DirectionalLight(0x8fd0ff, 3.2); rim.position.set(2.4, 1.8, -2.2); scene.add(rim);
-    const rim2 = new THREE.DirectionalLight(0x6fa8ff, 2.2); rim2.position.set(-2.4, 1.4, -2); scene.add(rim2);
+    // 打光：像拍人像——前上方一盏大而软的暖主光照脸，正面低处一点冷补光，正后上方一盏很亮的暖逆光把头发和肩膀边缘打亮，两侧再各一盏淡的冷轮廓
+    scene.add(new THREE.HemisphereLight(0xeef1ff, 0x262a3c, .6));
+    const key = new THREE.DirectionalLight(0xfff0e2, 1.35); key.position.set(-.35, 2.6, 2.6); scene.add(key);
+    const fill = new THREE.DirectionalLight(0xdfe8ff, .4); fill.position.set(.6, .2, 3); scene.add(fill);
+    const back = new THREE.DirectionalLight(0xfff4e8, 2.6); back.position.set(0, 3, -2.4); scene.add(back);
+    const rim = new THREE.DirectionalLight(0xcfe2ff, 1.3); rim.position.set(2.6, 1.4, -1.6); scene.add(rim);
+    const rim2 = new THREE.DirectionalLight(0xcfe2ff, 1); rim2.position.set(-2.6, 1.2, -1.6); scene.add(rim2);
     buildFX();
     // 泛光：画布自己画和页面一样的夜色底，才能让光晕真的晕开（透明画布上光晕会被裁掉）
     composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
     composer.addPass(new RenderPass(scene, cam));
-    bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .6, .55, 2.2); composer.addPass(bloom);
+    bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .26, .7, 1.05); composer.addPass(bloom);   // 柔焦：亮处轻轻晕开一层
+    composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } },   // 调色：抬一点黑、压一点对比，高光略暖
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 t = texture2D(tDiffuse, vUv); vec3 c = t.rgb;
+        float l = dot(c, vec3(.2126, .7152, .0722)); c = c * .95 + vec3(.004, .005, .010); c += vec3(.025, .012, 0.) * smoothstep(.45, 1., l);
+        gl_FragColor = vec4(c, t.a); }` }));
     composer.addPass(new OutputPass());
     new ResizeObserver(resize).observe(stage); resize();
     // 拖动转身
@@ -89,47 +96,47 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
           gl_FragColor = vec4(toL(s), 1.); }`,
       depthTest: false, depthWrite: false }));
     FX.bg.frustumCulled = false; FX.bg.renderOrder = -10; scene.add(FX.bg);
-    const N = 240, seed = new Float32Array(N * 4); for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
+    const N = 120, seed = new Float32Array(N * 4); for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
     FX.motes = new THREE.Points(g, new THREE.ShaderMaterial({
       uniforms: { uT: { value: 0 }, uH: { value: 1.6 }, uR: { value: .6 }, uY0: { value: 0 }, uPx: { value: 1 }, uBurst: { value: 0 }, uOn: { value: 0 } },
       vertexShader: `attribute vec4 aSeed; uniform float uT, uH, uR, uY0, uPx, uBurst; varying float vA;
-        void main(){ float sp = .05 + .09 * aSeed.y + uBurst * .5; float y = fract(aSeed.w + uT * sp / uH);
-          float a = aSeed.x * 6.2832 + uT * (.08 + .12 * aSeed.z) * (aSeed.y > .5 ? 1. : -1.); float r = uR * (.45 + .55 * sqrt(aSeed.z));
+        void main(){ float sp = .025 + .05 * aSeed.y + uBurst * .25; float y = fract(aSeed.w + uT * sp / uH);
+          float a = aSeed.x * 6.2832 + uT * (.08 + .12 * aSeed.z) * (aSeed.y > .5 ? 1. : -1.); float r = uR * (.25 + .9 * sqrt(aSeed.z));
           vec3 p = vec3(cos(a) * r, uY0 + y * uH * 1.15, sin(a) * r); vec4 mv = modelViewMatrix * vec4(p, 1.);
           vA = smoothstep(0., .12, y) * (1. - smoothstep(.7, 1., y)) * (.55 + .45 * sin(uT * (2. + 3. * aSeed.y) + aSeed.x * 40.));
-          gl_PointSize = uPx * (3. + 8. * aSeed.y * aSeed.y * aSeed.y) * (1. + uBurst) * (2.2 / -mv.z); gl_Position = projectionMatrix * mv; }`,
+          gl_PointSize = uPx * (1.4 + 3.6 * aSeed.y * aSeed.y * aSeed.y) * (1. + .5 * uBurst) * (2.2 / -mv.z); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform float uOn, uBurst; varying float vA; void main(){ float d = length(gl_PointCoord - .5); float k = smoothstep(.5, 0., d); k *= k;
-          vec3 c = vec3(.65, .85, 1.) * (4.5 + 4. * uBurst) * k * vA * uOn; gl_FragColor = vec4(c, clamp(c.b, 0., 1.)); }`,
+          vec3 c = vec3(1., .94, .86) * (2.4 + 1.5 * uBurst) * k * vA * uOn; gl_FragColor = vec4(c, clamp(c.b, 0., 1.)); }`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     FX.motes.frustumCulled = false; scene.add(FX.motes);
-    FX.ring = new THREE.Group();
-    const ringMat = (inner, outer, rgb, op) => { const m = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 128), new THREE.MeshBasicMaterial({ transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-      m.material.color.setRGB(...rgb); m.rotation.x = -Math.PI / 2; return m; };
-    FX.ring.add(ringMat(.96, 1, [1.3, 2.4, 5.5], .9), ringMat(.7, .71, [.8, 1.4, 3.2], .5), ringMat(1.12, 1.125, [.8, 1.4, 3.2], .35));
-    const glow = new THREE.Mesh(new THREE.CircleGeometry(1.15, 64), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: 'varying vec2 vUv; void main(){ float d = length(vUv - .5) * 2.; vec3 c = vec3(.25, .5, 1.) * .55 * pow(1. - clamp(d, 0., 1.), 2.); gl_FragColor = vec4(c, c.b); }' }));
-    glow.rotation.x = -Math.PI / 2; FX.ring.add(glow); FX.ring.visible = false; scene.add(FX.ring);
-    // 人身后一团柔和的蓝光，像站在光里
+    // 地面：脚下一块柔和的接触阴影，外面一小片淡淡的光（不画线、不画圈）
+    const disc = (rgb, a, add) => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
+      uniforms: { uA: { value: a } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform float uA; varying vec2 vUv; void main(){ float d = length(vUv - .5) * 2.; float k = exp(-d * d * ${add ? '3.' : '5.5'}) * smoothstep(1., .8, d) * uA;
+        vec3 c = vec3(${rgb.join(',')}); gl_FragColor = ${add ? 'vec4(c * k, k * .6)' : 'vec4(c, k)'}; }` }));
+      m.rotation.x = -Math.PI / 2; return m; };
+    FX.floor = new THREE.Group(); FX.floor.add(disc([.95, .9, .85], .22, true), disc([.0, .01, .03], .55, false));
+    FX.floor.children[1].position.y = .002; FX.floor.children[1].scale.setScalar(.55); FX.floor.visible = false; scene.add(FX.floor);
+    // 头和肩膀后面一团很淡的暖光，像逆光里的空气
     FX.halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uOn: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: 'uniform float uOn; varying vec2 vUv; void main(){ vec2 q = (vUv - .5) * vec2(2.2, 1.); float d = length(q) * 2.; float k = exp(-d * d * 2.6) * smoothstep(1., .55, length((vUv - .5) * 2.)); vec3 c = vec3(.2, .42, 1.) * k * .9 * uOn; gl_FragColor = vec4(c, c.b); }' }));
+      fragmentShader: 'uniform float uOn; varying vec2 vUv; void main(){ vec2 q = (vUv - .5) * vec2(2.2, 1.); float d = length(q) * 2.; float k = exp(-d * d * 2.6) * smoothstep(1., .55, length((vUv - .5) * 2.)); vec3 c = vec3(1., .9, .8) * k * .28 * uOn; gl_FragColor = vec4(c, c.b); }' }));
     FX.halo.visible = false; FX.halo.renderOrder = -5; scene.add(FX.halo);
     FX.born = -1;
   }
-  // 卡通材质加一圈蓝色轮廓光（不跟灯走，转到哪边都在），像人身上自带一层光
+  // 卡通材质边缘轻轻泛白（偏暖），像逆光里的人
   function aura(vrm) {
     vrm.scene.traverse((o) => { if (!o.material) return; for (const m of [].concat(o.material)) {
       if (!m.isMToonMaterial) continue;
-      m.parametricRimColorFactor.setRGB(.16, .32, .75); m.parametricRimFresnelPowerFactor = 5; m.parametricRimLiftFactor = 0; m.rimLightingMixFactor = .3;
+      m.parametricRimColorFactor.setRGB(.42, .38, .34); m.parametricRimFresnelPowerFactor = 4.5; m.parametricRimLiftFactor = 0; m.rimLightingMixFactor = .55;
     } });
   }
   function placeFX() {
     const size = S.box.getSize(new THREE.Vector3()), r = Math.max(.2, Math.min(Math.max(size.x, size.z) * .42, size.y * .24));
-    FX.ring.position.set(0, S.box.min.y + .004, 0); FX.ring.userData.r = r; FX.ring.scale.setScalar(.01); FX.ring.visible = true;
+    FX.floor.position.set(0, S.box.min.y + .004, 0); FX.floor.scale.setScalar(r * 1.9); FX.floor.visible = true;
     const u = FX.motes.material.uniforms; u.uH.value = size.y; u.uR.value = r * 1.25; u.uY0.value = S.box.min.y;
-    FX.halo.scale.set(size.y * 1.4, size.y * 1.4, 1); FX.halo.position.set(0, S.box.min.y + size.y * .55, -Math.max(.3, size.z)); FX.halo.visible = true;
+    FX.halo.scale.set(size.y * 1.05, size.y * 1.05, 1); FX.halo.position.set(0, S.box.min.y + size.y * .74, -Math.max(.3, size.z)); FX.halo.visible = true;
     FX.born = clock.elapsedTime;
   }
   function frame() {   // 全身取景，脚下留一点地面
@@ -208,10 +215,10 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     }
     if (S.look) S.look.position.copy(cam.position);
     S.vrm.update(dt);
-    // 出场：光环从脚下展开，光点先往上一冲再慢下来
+    // 出场：地面的光和身后的光慢慢亮起，浮尘先往上扬一下再慢下来
     const u = FX.motes.material.uniforms, age = FX.born < 0 ? 0 : t - FX.born, ease = 1 - Math.pow(1 - Math.min(1, age / 1.2), 3);
     u.uT.value = reduced ? 20 : t; u.uOn.value = Math.min(1, age / .6); FX.halo.material.uniforms.uOn.value = Math.min(1, age / 1.2) * (.85 + .15 * Math.sin(t * 1.3)); u.uBurst.value = reduced ? 0 : Math.max(0, 1 - age / 1.6);
-    if (FX.ring.visible) { FX.ring.scale.setScalar(FX.ring.userData.r * (reduced ? 1 : ease)); FX.ring.children[0].material.opacity = .65 + .25 * Math.sin(t * 2.2); FX.ring.rotation.y = t * .2; }
+    FX.floor.children[0].material.uniforms.uA.value = .22 * ease;
     if (useBloom) composer.render(dt); else renderer.render(scene, cam);
   }
 
