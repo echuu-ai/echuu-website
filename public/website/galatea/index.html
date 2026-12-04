@@ -295,9 +295,16 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .col a:not(.cta) { text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent); transition: text-underline-offset .35s ease, text-decoration-color .35s ease; }
 .col a:not(.cta):hover { text-underline-offset: 6px; text-decoration-color: var(--accent); }
 /* 标题：一道星光从字上扫过；之后跟着光标左右走 */
-.col h2 { background: linear-gradient(100deg, var(--ink) 0 40%, #ffffff 46%, #cfeeff 50%, #ffffff 54%, var(--ink) 60% 100%) no-repeat; background-size: 300% 100%; background-position: var(--sx, 100%) 0;
+.col h2 .tt { background: linear-gradient(100deg, var(--ink) 0 40%, #ffffff 46%, #cfeeff 50%, #ffffff 54%, var(--ink) 60% 100%) no-repeat; background-size: 300% 100%; background-position: var(--sx, 100%) 0;
   -webkit-background-clip: text; background-clip: text; color: transparent; transition: background-position .9s cubic-bezier(.2,.7,.2,1); }
-.col h2.sweep { animation: h2sweep 2s cubic-bezier(.3,.6,.2,1) .15s both; }
+.col h2.sweep .tt { animation: h2sweep 2s cubic-bezier(.3,.6,.2,1) .15s both; }
+/* 标题底下垫一张手绘墨水符印（描线稿），偏右、半透明，像纹身的底纹 */
+.col h2 { position: relative; isolation: isolate; }
+.col h2 .plate { position: absolute; z-index: -1; left: .1em; bottom: -1.15em; height: 3.7em; aspect-ratio: var(--pr); max-width: 100%; transform: scaleX(var(--pf, 1)); pointer-events: none;
+  background: var(--halo); opacity: .3; -webkit-mask: var(--p) center / contain no-repeat; mask: var(--p) center / contain no-repeat; }
+/* 标题字本身：墨水洇开 + 喷漆虚影（SVG 滤镜，见 #ink） */
+.col h2 .tt { filter: url(#ink); }
+.col h2 .glyph { filter: url(#ink) drop-shadow(0 0 3px rgba(191, 233, 255, .28)); }
 /* 标题前的手绘符文：墨水 + 复印感的纹身 flash，AI 画稿描成矢量，保留毛边；mask 着色，像盖上去的章 */
 .col h2 .glyph { display: inline-block; width: 1.6em; height: 1.6em; margin: 0 .28em 0 -.1em; vertical-align: middle; position: relative; top: -.06em;
   background: var(--halo); -webkit-mask: var(--g) center / contain no-repeat; mask: var(--g) center / contain no-repeat; filter: drop-shadow(0 0 3px rgba(191, 233, 255, .28)); }
@@ -331,7 +338,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
 /* 阅读焦点：光标停在哪段，哪段亮着，其余稍稍退后 */
 .col :is(p, dt, dd) { transition: color .6s ease; }
 .col.focus > p:not(.on):not(.cta):not(.byline), .col.focus .faq :is(dt, dd):not(.on), .col.focus .quote:not(.on) p { color: color-mix(in srgb, var(--ink) 58%, var(--paper)); }
-@media (prefers-reduced-motion: reduce) { .col h2 { transition: none; } .col h2.sweep { animation: none; } .col h2.sweep .glyph { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .col h2 .tt { transition: none; } .col h2.sweep .tt { animation: none; } .col h2.sweep .glyph { animation: none; } }
 </style>
 
 <section class="hero" id="top" aria-label="Galatea">
@@ -382,6 +389,18 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
 
 <canvas class="dust" id="dust" aria-hidden="true"></canvas>
 
+<svg class="defs" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <filter id="ink" x="-6%" y="-30%" width="112%" height="160%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+    <feGaussianBlur in="rough" stdDeviation="3.4" result="bl"/>
+    <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="9" result="g"/>
+    <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.9 1.75" result="gm"/>
+    <feComposite in="bl" in2="gm" operator="in" result="spray"/>
+    <feOffset in="spray" dx="3" dy="2.5" result="ghost"/>
+    <feComponentTransfer in="ghost" result="ghost2"><feFuncA type="linear" slope=".9"/></feComponentTransfer>
+    <feMerge><feMergeNode in="ghost2"/><feMergeNode in="rough"/></feMerge>
+  </filter></defs></svg>
 <main class="body">
   <div class="col">
     <p class="byline">作者：Shadow（Galatea 算法工程师）、Cory（设计概念与 UX）</p>
@@ -417,7 +436,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
       <img src="assets/gen/look-back-2.jpg" data-depth="assets/depth/look-back-2-depth.png" alt="两尊残缺的石膏像虚在镜头前，她从中间的缝隙里侧身回头，一道光落在她的眼睛上" loading="lazy">
     </figure>
 
-    <h2 id="flow"><span class="k">(2)</span><i class="glyph" style="--g:url(assets/glyph/star.svg?v=2)" aria-hidden="true"></i>四步</h2>
+    <h2 id="flow"><span class="k">(2)</span><i class="plate" style="--p:url(assets/plate/splat.svg);--pr:2.26;--pf:1" aria-hidden="true"></i><i class="glyph" style="--g:url(assets/glyph/star.svg?v=2)" aria-hidden="true"></i><span class="tt">四步</span></h2>
     <p>和开场里看到的一样，一共四步。只有第 3 步需要等，你可以先离开页面，进度会自动保存。</p>
     <div class="table-wrap">
       <table>
@@ -431,7 +450,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
       </table>
     </div>
 
-    <h2 id="cases"><span class="k">(3)</span><i class="glyph" style="--g:url(assets/glyph/wings.svg?v=2)" aria-hidden="true"></i>会动的 TA</h2>
+    <h2 id="cases"><span class="k">(3)</span><i class="plate" style="--p:url(assets/plate/crescent.svg);--pr:1.68;--pf:1" aria-hidden="true"></i><i class="glyph" style="--g:url(assets/glyph/wings.svg?v=2)" aria-hidden="true"></i><span class="tt">会动的 TA</span></h2>
     <p>下面是内测里做出来的十三个角色，画风各不相同。把鼠标放到一个人身上，听 TA 说一句话；点开可以 360 度转着看，旁边是做 TA 时用的那张参考图。</p>
     <section class="cast" id="showcase" aria-label="会动的 TA" data-model-base="assets/models/">
       <div class="cast-row">
@@ -496,7 +515,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
       <figcaption>官宣图里是同一个角色的两面：左边是 TA 被画出来以后的样子，右边是还没有形状时的那道光。</figcaption>
     </figure>
 
-    <h2 id="shard"><span class="k">(4)</span><i class="glyph" style="--g:url(assets/glyph/shard.svg?v=2)" aria-hidden="true"></i>星碎</h2>
+    <h2 id="shard"><span class="k">(4)</span><i class="plate" style="--p:url(assets/plate/scribble.svg);--pr:3.7;--pf:1" aria-hidden="true"></i><i class="glyph" style="--g:url(assets/glyph/shard.svg?v=2)" aria-hidden="true"></i><span class="tt">星碎</span></h2>
     <p>开场里两只手之间的那颗星，叫星碎。这个名字，和 Galatea 整套视觉的气质，都来自 yeule 的《电子脉络》：</p>
 
     <blockquote class="quote">
@@ -510,7 +529,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
       <img src="assets/gen/shadow-2.jpg" data-depth="assets/depth/shadow-2-depth.png" alt="她站在一面墙前，墙上投着一尊胸像巨大的影子，影子的侧脸和她相对" loading="lazy">
     </figure>
 
-    <h2 id="faq"><span class="k">(5)</span><i class="glyph" style="--g:url(assets/glyph/question.svg?v=2)" aria-hidden="true"></i>常见问题</h2>
+    <h2 id="faq"><span class="k">(5)</span><i class="plate" style="--p:url(assets/plate/splat.svg);--pr:2.26;--pf:-1" aria-hidden="true"></i><i class="glyph" style="--g:url(assets/glyph/question.svg?v=2)" aria-hidden="true"></i><span class="tt">常见问题</span></h2>
     <dl class="faq">
       <dt>要等多久？</dt>
       <dd>画设定图比较快。你确认之后的建模、绑定骨骼和做表情要更久，通常是几十分钟。页面上会显示预计剩余时间，你可以先离开，好了再回来。</dd>
@@ -526,7 +545,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
       <dd>角色保存在你的账户里。你可以在 Echuu 里直接开播，也可以下载 VRM 文件，在支持 VRM 的软件里使用。</dd>
     </dl>
 
-    <h2 id="start"><span class="k">(6)</span><i class="glyph" style="--g:url(assets/glyph/heart.svg?v=2)" aria-hidden="true"></i>怎么开始</h2>
+    <h2 id="start"><span class="k">(6)</span><i class="plate" style="--p:url(assets/plate/crescent.svg);--pr:1.68;--pf:-1" aria-hidden="true"></i><i class="glyph" style="--g:url(assets/glyph/heart.svg?v=2)" aria-hidden="true"></i><span class="tt">怎么开始</span></h2>
     <p>Galatea 正在 Echuu 内测中，分批开放。登录 Echuu，在首页选「创建主播」进入。你也可以用邀请链接把朋友带进来。</p>
     <a class="cta" href="https://www.echuu.live/galatea">打开 Galatea</a>
 
@@ -787,7 +806,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
     kids.forEach((k) => k.classList.add('rvi')); root.classList.add('rv');
     const io = new IntersectionObserver((es) => es.forEach((e) => {
       if (!e.isIntersecting) return; const el = e.target; el.classList.add('in'); io.unobserve(el);
-      if (el.tagName === 'H2') { el.classList.add('sweep'); el.addEventListener('animationend', () => el.classList.remove('sweep'), { once: true }); }
+      if (el.tagName === 'H2') { el.classList.add('sweep'); const tt = el.querySelector('.tt'); el.addEventListener('animationend', function end(ev) { if (ev.target !== tt) return; el.classList.remove('sweep'); el.removeEventListener('animationend', end); }); }
     }), { rootMargin: '0px 0px -6% 0px' });
     kids.forEach((k) => io.observe(k));
     // 段落和引文：进到屏幕里排队，一段写完再写下一段；已经滚过去的直接显示
