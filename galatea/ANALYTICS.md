@@ -6,7 +6,7 @@
 - 广告信号和广告个性化都关闭。欧洲经济区、英国、瑞士默认 `analytics_storage: denied`（Consent Mode：不写 Cookie，只发匿名请求）。
 - 浏览器开了 Do Not Track 或 GPC 时，什么都不发。官网没有做这一层，博客多做了一步。
 - 不发个人信息。`page_location` 只带路径和合法的 UTM，`page_referrer` 只带来源域名。UTM 的值只收小写短标识（`[a-z0-9][a-z0-9_.-]{0,39}`，和主产品 `entryAttribution` 同一规则），带空格、网址或邮箱的整项丢弃。
-- 所有事件都带 `content_group=galatea_blog` 和 `locale`（zh / en / ja / ko）。
+- 所有事件都带 `content_group=galatea_blog`、`locale`（zh / en / ja / ko），`page_location` 都是清洗后的地址。GA 媒体资源自带的「增强型衡量」还会自动发 `click`（外链）、`scroll` 等事件，和这里的事件并存。
 - 正式站加 `?ga_debug=1` 会打开 GA4 DebugView（`debug_mode`）。
 
 ## UTM

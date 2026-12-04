@@ -37,6 +37,11 @@
     utm = JSON.parse(sessionStorage.getItem(UTM_STORE) || '{}') || {};
   } catch { utm = landingUtm; }
 
+  // 地址只留路径 + 合法 UTM（GA 靠它把这次会话归到对应渠道）；所有事件都用它，不带其他查询参数
+  const loc = new URL(location.origin + location.pathname);
+  for (const [k, v] of Object.entries(landingUtm)) loc.searchParams.set(k, v);
+  const pageLocation = loc.href;
+
   // ---------- 发送 ----------
   let gtag = null;
   if (live && !dnt) {
@@ -45,9 +50,9 @@
     gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
     gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', region: EEA_UK_CH });
     gtag('js', new Date());
-    gtag('set', { content_group: 'galatea_blog', locale });
     gtag('config', MEASUREMENT_ID, {
       send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
+      page_location: pageLocation, content_group: 'galatea_blog',
       page_referrer: document.referrer ? safeOrigin(document.referrer) : '',
       ...(debug ? { debug_mode: true } : {}),
     });
@@ -58,7 +63,7 @@
   function safeOrigin(u) { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.origin : ''; } catch { return ''; } }
 
   function track(name, params) {
-    const clean = {};
+    const clean = { locale };
     for (const [k, v] of Object.entries(params || {})) if (v !== undefined && v !== null && v !== '') clean[k] = v;
     if (dnt) return;
     log.push({ name, params: clean, t: Math.round(performance.now()) });
@@ -67,10 +72,8 @@
   }
   window.galateaTrack = track;
 
-  // ---------- 页面浏览：带语言和 UTM；地址只留路径 + 合法 UTM（GA 靠它把这次会话归到对应渠道） ----------
-  const loc = new URL(location.origin + location.pathname);
-  for (const [k, v] of Object.entries(landingUtm)) loc.searchParams.set(k, v);
-  track('page_view', { page_location: loc.href, page_path: location.pathname, page_title: document.title, locale, ...utm });
+  // ---------- 页面浏览：带语言和 UTM ----------
+  track('page_view', { page_location: pageLocation, page_path: location.pathname, page_title: document.title, ...utm });
 
   // ---------- 滚动深度 25 / 50 / 75 / 100 ----------
   const depthSent = new Set();
