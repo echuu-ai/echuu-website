@@ -19,6 +19,7 @@
   --f-title: "Galatea Title", "Noto Serif SC", "Songti SC", serif;
   --f-serif: "Noto Serif SC", "Songti SC", "STSong", serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --f-sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -162,7 +163,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .cd-cone { position: absolute; inset: 0; z-index: 1; mix-blend-mode: screen; pointer-events: none; background: radial-gradient(28% 6% at 50% 90%, rgba(150,205,255,.55), transparent 70%), conic-gradient(from 168deg at 50% -8%, transparent 0deg, rgba(150,205,255,.16) 10deg, rgba(190,225,255,.22) 12deg, rgba(150,205,255,.16) 14deg, transparent 24deg); }
 .cd-info { position: absolute; left: max(24px, 4vw); top: calc(max(24px, 6vh) + 32px); z-index: 2; width: calc(max(300px, 25vw) - max(24px, 4vw) - 24px); }
 .cd-name { text-wrap: balance; margin: 0 0 8px; font: 600 clamp(22px, 2.4vw, 30px)/1.25 var(--f-serif); color: #fff; }
-.cd-say { text-wrap: pretty; margin: 0; font-size: 16px; line-height: 1.7; color: #cfe2ff; }
+.cd-say { text-wrap: balance; margin: 0; font-size: 16px; line-height: 1.7; color: #cfe2ff; }
 .cd-ref { position: absolute; left: calc(max(24px, 4vw) + 4px); bottom: calc(max(24px, 4vh) + 70px); z-index: 3; margin: 0; width: clamp(120px, 12vw, 180px); padding: 8px 8px 6px; background: #f4f7fb; border-radius: 4px; transform: rotate(-4deg); box-shadow: 0 18px 40px rgba(0,0,0,.45); display: grid; gap: 6px; }
 .cd-ref img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 20%; border-radius: 2px; background: #fff; }
 .cd-ref figcaption { font: 500 10px/1.3 var(--f-mono); letter-spacing: .1em; color: #334; }
@@ -329,7 +330,6 @@ html.tell .quote cite { opacity: 0; } html.tell .quote.told cite { opacity: 1; t
 .ovid .vl[data-n]::before { content: attr(data-n); position: absolute; right: calc(100% + 12px); top: .35em; font: 400 10px/1 var(--f-mono); font-style: normal; letter-spacing: .08em; color: var(--ink-soft); }
 .ovid-tr { display: grid; gap: 18px; } .ovid-tr p { margin: 0; font-size: 17px; line-height: 1.75; }
 .ovid cite { font: 400 12px var(--f-mono); font-style: normal; letter-spacing: .14em; color: var(--ink-soft); }
-@media (min-width: 1100px) { .ovid { width: min(1080px, calc(100vw - 32px)); margin-left: calc(50% - min(540px, 50vw - 16px)); grid-template-columns: 1fr 1.25fr; column-gap: 56px; padding-left: 60px; } .ovid cite { grid-column: 1 / -1; } }
 @media (max-width: 560px) { .ovid { padding-left: 18px; } .ovid .vl[data-n]::before { display: none; } .ovid .verse { font-size: 16px; } }
 html.tell .verse .vl { opacity: 0; filter: blur(4px); transform: translateY(.3em); }
 html.tell .verse.told .vl { opacity: 1; filter: none; transform: none; transition: opacity 1s ease, filter 1.3s ease, transform 1.3s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--d) * 1ms); }
@@ -338,6 +338,78 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
 .col :is(p, dt, dd) { transition: color .6s ease; }
 .col.focus > p:not(.on):not(.cta):not(.byline), .col.focus .faq :is(dt, dd):not(.on), .col.focus .quote:not(.on) p { color: color-mix(in srgb, var(--ink) 58%, var(--paper)); }
 @media (prefers-reduced-motion: reduce) { .col h2 .tt { transition: none; } .col h2.sweep .tt { animation: none; } .col h2.sweep .glyph { animation: none; } }
+
+/* ---------- 2026-12-04 排版：展签式的克制。正文无衬线，诗句和引文衬线，元信息等宽 ---------- */
+html:lang(ja) { --f-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif; }
+html:lang(ko) { --f-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+.col { max-width: 620px; }
+.col > p:not(.lede), .faq, .flow, .toc, .byline, figcaption, .note { font-family: var(--f-sans); }
+.col p { line-height: 1.8; }
+.col > p:not(.lede):not(.byline) { font-size: 16.5px; letter-spacing: .01em; }
+html:lang(en) .col > p:not(.lede):not(.byline) { letter-spacing: 0; }
+.toc .n, h2 .k, .facts .v, .flow, .fn { font-variant-numeric: tabular-nums; }
+figure.art figcaption, .cast .note { width: min(620px, 100% - 32px); }
+/* 四步：三列 15 / 40 / 45，只用 1px 细线；Galatea 那一列退后一点 */
+.flow { display: grid; grid-template-columns: minmax(max-content, 15fr) 40fr 45fr; column-gap: 24px; border-top: 1px solid color-mix(in srgb, var(--ink) 55%, transparent); font-size: 15px; line-height: 1.7; }
+.flow-head, .flow-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; padding: 16px 0 17px; border-bottom: 1px solid var(--rule); }
+.flow-head { padding: 10px 0; font: 500 11px/1.4 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+.fs { display: grid; gap: 4px; align-content: start; }
+.fn { font: 400 11px/1.6 var(--f-mono); letter-spacing: .08em; color: var(--ink-soft); }
+.ft { font-weight: 600; white-space: nowrap; }
+.fy { color: var(--ink); }
+.fg { color: color-mix(in srgb, var(--ink) 65%, transparent); }
+.fl { display: none; }
+.fy, .fg, .fwait, .faq dt, .col .cd-say { text-wrap: balance; }   /* .col p 的 pretty 压过了 .cd-say，两行的台词留下一个词，平均分行 */
+.fwait { display: block; margin-top: 6px; font: 400 12px/1.6 var(--f-mono); letter-spacing: .01em; color: var(--ink-soft); }
+@media (max-width: 640px) {
+  .flow { grid-template-columns: minmax(0, 1fr); }
+  .flow-head { display: none; }
+  .flow-row { grid-template-columns: minmax(0, 1fr); row-gap: 12px; padding: 18px 0 20px; }
+  .fs { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 12px; }
+  .fl { display: block; margin-bottom: 2px; font: 500 10px/1.4 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+  .fg .fl { color: color-mix(in srgb, var(--ink-soft) 80%, transparent); }
+}
+/* 奥维德：缩进一格，左边一道很淡的冰蓝细线；拉丁文小、浅、斜体，出处靠右 */
+.ovid { gap: 18px; margin: 12px 0 12px 8px; padding: 6px 0 6px 28px; border-left: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.ovid .verse { font-size: 15px; line-height: 1.75; color: color-mix(in srgb, var(--ink) 55%, var(--paper)); }
+.ovid-tr p { font-family: var(--f-serif); font-size: 16px; line-height: 1.9; }
+.ovid cite { justify-self: end; text-align: right; font-size: 11px; letter-spacing: .1em; }
+/* yeule：上下留两倍的空，最后一个词单独浮在下面 */
+.quote { margin: 48px 0; padding: 6px 0 6px 28px; border-left: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); gap: 18px; }
+.quote p { hanging-punctuation: first last; line-height: 1.9 !important; }
+.quote .last { display: block; margin-top: .9em; padding-left: 4.5em; color: #fff; text-shadow: 0 0 18px rgba(170, 215, 255, .55); }
+.quote cite { justify-self: end; font-size: 11px; letter-spacing: .1em; }
+/* 角色气泡：编号（等宽、浅）→ 名字 → 一句话（更浅） */
+.cast-bub { gap: 3px; padding: 10px 15px 11px; }
+.cast-bub b { font: 400 11px/1.4 var(--f-mono); letter-spacing: .08em; opacity: .7; }
+.cast-name { font: 600 15px/1.35 var(--f-sans); }
+.cast-say { font: 400 13.5px/1.5 var(--f-serif); opacity: .86; }
+.note { font: 400 12px/1.7 var(--f-mono) !important; letter-spacing: .02em; color: var(--ink-soft); text-align: right; }
+/* 常见问题：宽屏左右两栏 35 / 65，细线隔开，全部展开 */
+.faq { border-top-color: color-mix(in srgb, var(--ink) 55%, transparent); }
+.faq dt { font-size: 16px; line-height: 1.6; }
+.faq dd { font-size: 15.5px; line-height: 1.8; }
+.faq dd p { margin: 0; font-size: inherit; line-height: inherit; color: inherit; }
+.faq dd p + p { margin-top: .7em; }
+@media (min-width: 900px) {
+  .faq { grid-template-columns: 35fr 65fr; column-gap: 28px; }
+  .faq dt, .faq dd { padding: 20px 0 21px; border-bottom: 1px solid var(--rule); }
+  .faq dt { padding-right: 4px; }
+}
+/* 目录：宽屏时变成左边一条贴着的细栏，读到哪节亮哪节；碰到通栏图就让开 */
+@media (min-width: 1200px) {
+  .toc-rail { position: fixed; z-index: 2; top: 50%; left: max(32px, calc(50% - 310px - 232px)); width: 172px; transform: translateY(-50%); opacity: 0; pointer-events: none; transition: opacity .5s ease; }
+  .toc-rail.on { opacity: 1; pointer-events: auto; }
+  .toc-rail .toc { border-top: 0; padding: 0; gap: 12px; font-size: 12px; margin: 0; }
+  .toc-rail .toc a { grid-template-columns: 30px max-content; gap: 6px; color: color-mix(in srgb, var(--ink) 42%, transparent); transition: color .4s ease; }
+  .toc-rail .toc a::after { display: none; }
+  .toc-rail .toc .n { font-size: 11px; color: inherit; }
+  .toc-rail .toc .t { grid-column: 2; }
+  .toc-rail .toc a[aria-current="true"] { color: var(--ink); }
+  .toc-rail .toc a[aria-current="true"] .n { color: var(--accent); }
+  .toc-rail .toc a:hover { color: var(--ink); }
+}
+@media (prefers-reduced-motion: reduce) { .toc-rail, .toc-rail .toc a { transition: none; } }
 </style>
 
 <section class="hero" id="top" aria-label="Galatea">
@@ -366,7 +438,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
         </div>
       </section>
       <section class="step-card" aria-label="第 2 步">
-        <span class="rn" aria-hidden="true">II</span><span class="no">02 / 04</span><h3>角色图像确认</h3>
+        <span class="rn" aria-hidden="true">II</span><span class="no">02 / 04</span><h3>定下形象</h3>
         <p class="say">看看，这是不是你想象的 TA。</p>
         <p class="do">Galatea 先画出立绘和三视图，正面、侧面、背面都看得到。哪里不像就直接说，比如「头发再短一点」，改到你满意为止。</p>
       </section>
@@ -376,13 +448,13 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
         <p class="do">你确认后，Galatea 开始建模、绑定骨骼、做表情。这一步要一点时间，可以先离开，进度会保存。做好的 TA 会眨眼、说话、挥手。</p>
       </section>
       <section class="step-card" aria-label="第 4 步">
-        <span class="rn" aria-hidden="true">IV</span><span class="no">04 / 04</span><h3>开始使用</h3>
+        <span class="rn" aria-hidden="true">IV</span><span class="no">04 / 04</span><h3>带 TA 出场</h3>
         <p class="say">给 TA 一个名字，开始新的故事。</p>
         <p class="do">配上声音，直接带进 Echuu 的直播间开播；也可以下载 VRM 文件，带去别处。</p>
       </section>
     </div>
-    <nav class="index" id="index" aria-hidden="true"><span class="ttl">Galatea</span><div>给个参考<b>I</b></div><div>角色图像确认<b>II</b></div><div>试试动作<b>III</b></div><div>开始使用<b>IV</b></div></nav>
-    <div class="rail" id="rail" aria-hidden="true"><span>1 参考</span><span>2 确认</span><span>3 动作</span><span>4 使用</span></div>
+    <nav class="index" id="index" aria-hidden="true"><span class="ttl">Galatea</span><div>给个参考<b>I</b></div><div>定下形象<b>II</b></div><div>试试动作<b>III</b></div><div>带 TA 出场<b>IV</b></div></nav>
+    <div class="rail" id="rail" aria-hidden="true"><span>1 参考</span><span>2 形象</span><span>3 动作</span><span>4 出场</span></div>
   </div>
 </section>
 
@@ -403,14 +475,14 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
 <main class="body">
   <div class="col">
     <p class="byline">作者：Shadow（Galatea 算法工程师）、Cory（设计概念与 UX）</p>
-    <ol class="toc" aria-label="目录">
+    <nav class="toc-rail" aria-label="目录"><ol class="toc">
       <li><a href="#intro"><span class="n">(1)</span><span class="t">介绍</span></a></li>
       <li><a href="#flow"><span class="n">(2)</span><span class="t">四步</span></a></li>
       <li><a href="#cases"><span class="n">(3)</span><span class="t">会动的 TA</span></a></li>
       <li><a href="#shard"><span class="n">(4)</span><span class="t">星碎</span></a></li>
       <li><a href="#faq"><span class="n">(5)</span><span class="t">常见问题</span></a></li>
       <li><a href="#start"><span class="n">(6)</span><span class="t">怎么开始</span></a></li>
-    </ol>
+    </ol></nav>
 
     <p class="lede" id="intro">今天我们推出 Galatea。给它一张图、一句话，或者一张自拍，它会先画出 TA 的设定图。你确认之后，它再把 TA 做成一个会眨眼、说话、挥手的 3D 角色，直接带进 Echuu 的直播间。</p>
 
@@ -421,36 +493,31 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
     <p>这个名字来自一个古希腊神话。雕刻家皮格马利翁用象牙刻了一位少女，刻得太好，他爱上了她。爱神被打动，让雕像有了体温。后来的人叫她 Galatea。</p>
 
     <div class="ovid">
-      <p class="verse" lang="la"><span class="vl" data-n="280">ut rediit, simulacra suae petit ille puellae</span><span class="vl">incumbensque toro dedit oscula: visa tepere est;</span><span class="vl">admovet os iterum, manibus quoque pectora temptat:</span><span class="vl">temptatum mollescit ebur positoque rigore</span><span class="vl">subsidit digitis ceditque, ut Hymettia sole</span><span class="vl" data-n="285">cera remollescit tractataque pollice multas</span><span class="vl">flectitur in facies ipsoque fit utilis usu.</span><span class="vl">dum stupet et dubie gaudet fallique veretur,</span><span class="vl">rursus amans rursusque manu sua vota retractat.</span><span class="vl">corpus erat! saliunt temptatae pollice venae.</span><span class="vl" data-n="290">tum vero Paphius plenissima concipit heros</span><span class="vl">verba, quibus Veneri grates agat, oraque tandem</span><span class="vl">ore suo non falsa premit, dataque oscula virgo</span><span class="vl">sensit et erubuit timidumque ad lumina lumen</span><span class="vl">attollens pariter cum caelo vidit amantem.</span></p>
+      <p class="verse" lang="la"><span class="vl" data-n="289">corpus erat! saliunt temptatae pollice venae.</span><span class="vl">tum vero Paphius plenissima concipit heros</span><span class="vl">verba, quibus Veneri grates agat, oraque tandem</span><span class="vl">ore suo non falsa premit, dataque oscula virgo</span><span class="vl">sensit et erubuit timidumque ad lumina lumen</span><span class="vl" data-n="294">attollens pariter cum caelo vidit amantem.</span></p>
       <div class="ovid-tr">
-        <p>他回到家中，走向他的少女雕像，伏在床榻上吻了她：她似乎有了暖意；他再次凑上双唇，也用双手试探着轻触她的胸膛。触碰之下，象牙渐渐软化，褪去坚硬，在指尖下微陷并顺从退让，宛如许墨托斯山的蜂蜡在阳光下软化，经拇指揉捏便弯折成种种形态，正是在摩挲中变得柔顺可用。</p>
-        <p>他惊呆了，半信半疑地欣喜，又生怕是一场幻觉，于是这位爱人一次又一次用手抚摸着他祈求来的心愿。那是血肉之躯！拇指探触之下，脉搏正在跃动。此时，这位帕福斯英雄满怀深情地吐露最丰沛的言辞，向维纳斯致谢，并终于用自己的双唇紧贴上不再虚假的双唇；少女感受到了这番吻，羞红了脸，怯生生地将目光抬向光明，在望见苍穹的同时，也望见了她的爱人。</p>
+        <p>那是血肉之躯！拇指探触之下，脉搏正在跃动。此时，这位帕福斯英雄满怀深情地吐露最丰沛的言辞，向维纳斯致谢，并终于用自己的双唇紧贴上不再虚假的双唇；少女感受到了这番吻，羞红了脸，怯生生地将目光抬向光明，在望见苍穹的同时，也望见了她的爱人。</p>
       </div>
-      <cite>奥维德《变形记》第十卷 280–294 行</cite>
+      <cite>奥维德《变形记》第十卷 289–294 行</cite>
     </div>
 
-    <p>很多人心里也有这样一个角色：草稿本上画过几次的人，故事里写过的名字，一张拍得不太清楚的自拍。TA 一直在那里，只是还没有形状。Galatea 做的事，就是把 TA 刻出来，再让 TA 睁开眼睛。</p>
+    <p>很多人心里也有这样一个角色：草稿本上反复画过的人，故事里写过的名字，或者相册里一直留着、想变成另一个自己的那张自拍。TA 一直在那里，只是还没有形状。Galatea 做的事，就是把 TA 刻出来，再让 TA 睁开眼睛。</p>
 
     <figure class="art tall">
       <img src="assets/gen/look-back-2.jpg" data-depth="assets/depth/look-back-2-depth.png" alt="两尊残缺的石膏像虚在镜头前，她从中间的缝隙里侧身回头，一道光落在她的眼睛上" loading="lazy">
     </figure>
 
     <h2 id="flow"><span class="k">(2)</span><i class="plate" style="--p:url(assets/plate/splat.svg);--pr:2.26;--pf:1" aria-hidden="true"></i><i class="glyph" style="--g:url(assets/glyph/star.svg?v=2)" aria-hidden="true"></i><span class="tt">四步</span></h2>
-    <p>和开场里看到的一样，一共四步。只有第 3 步需要等，你可以先离开页面，进度会自动保存。</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>步骤</th><th>你做什么</th><th>Galatea 做什么</th></tr></thead>
-        <tbody>
-          <tr><td><span class="step">1</span>给个参考</td><td>上传图片、写一句描述，或者拍一张自拍</td><td>理解你想要的样子</td></tr>
-          <tr><td><span class="step">2</span>角色图像确认</td><td>看立绘和三视图，满意就确认，不满意就说哪里要改</td><td>画图，按你的话修改</td></tr>
-          <tr><td><span class="step">3</span>试试动作</td><td>等 TA 做好，然后打个招呼</td><td>建模、绑定骨骼、做表情和动作</td></tr>
-          <tr><td><span class="step">4</span>开始使用</td><td>起名字、配声音</td><td>带进直播间，或者导出 VRM</td></tr>
-        </tbody>
-      </table>
+    <p>一共四步，只有第 3 步需要等。</p>
+    <div class="flow" role="table" aria-label="四步">
+      <div class="flow-head" role="row"><span role="columnheader">步骤</span><span role="columnheader">你做什么</span><span role="columnheader">Galatea 做什么</span></div>
+      <div class="flow-row" role="row"><div class="fs" role="rowheader"><span class="fn">01</span><span class="ft">给个参考</span></div><div class="fy" role="cell"><span class="fl">你做什么</span>上传图片、写一句描述，或拍一张自拍</div><div class="fg" role="cell"><span class="fl">Galatea 做什么</span>拆解特征与风格</div></div>
+      <div class="flow-row" role="row"><div class="fs" role="rowheader"><span class="fn">02</span><span class="ft">定下形象</span></div><div class="fy" role="cell"><span class="fl">你做什么</span>看立绘和三视图，满意就确认，不满意就说哪里要改</div><div class="fg" role="cell"><span class="fl">Galatea 做什么</span>画出立绘和三视图，按你的话微调</div></div>
+      <div class="flow-row" role="row"><div class="fs" role="rowheader"><span class="fn">03</span><span class="ft">试试动作</span></div><div class="fy" role="cell"><span class="fl">你做什么</span>等 TA 做好，然后打个招呼<small class="fwait">需要几十分钟，可以先离开，进度会自动保存</small></div><div class="fg" role="cell"><span class="fl">Galatea 做什么</span>建模、绑骨、做表情和动作</div></div>
+      <div class="flow-row" role="row"><div class="fs" role="rowheader"><span class="fn">04</span><span class="ft">带 TA 出场</span></div><div class="fy" role="cell"><span class="fl">你做什么</span>起名字、配声音</div><div class="fg" role="cell"><span class="fl">Galatea 做什么</span>带进直播间，或导出 VRM</div></div>
     </div>
 
     <h2 id="cases"><span class="k">(3)</span><i class="plate" style="--p:url(assets/plate/crescent.svg);--pr:1.68;--pf:1" aria-hidden="true"></i><i class="glyph" style="--g:url(assets/glyph/wings.svg?v=2)" aria-hidden="true"></i><span class="tt">会动的 TA</span></h2>
-    <p>下面是内测里做出来的十三个角色，画风各不相同。把鼠标放到一个人身上，听 TA 说一句话；点开可以 360 度转着看，旁边是做 TA 时用的那张参考图。</p>
+    <p>下面是内测里做出来的十三个角色。把鼠标放到一个人身上，听 TA 说一句话；点开可以 360° 转着看，旁边是做 TA 时用的参考图。</p>
     <section class="cast" id="showcase" aria-label="会动的 TA" data-model-base="assets/models/">
       <div class="cast-row">
         <button class="cast-fig" type="button" data-model="auto-catgirl" data-ref="assets/cast/auto-catgirl-ref.jpg" data-head="assets/cast/auto-catgirl-head.webp" style="--w:322;--h:1100;--s:1;--m:url(assets/cast/auto-catgirl.webp)">
@@ -483,7 +550,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
         </button>
         <button class="cast-fig" type="button" data-model="auto-semireal" data-ref="assets/cast/auto-semireal-ref.jpg" data-head="assets/cast/auto-semireal-head.webp" style="--w:353;--h:1100;--s:1;--m:url(assets/cast/auto-semireal.webp)">
           <img class="cast-img" src="assets/cast/auto-semireal.webp" alt="" width="353" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
-          <span class="cast-bub l"><b>Galatea .008</b><span class="cast-name">风衣女士</span><span class="cast-say">我比别人写实一点，别在意。</span></span>
+          <span class="cast-bub l"><b>Galatea .008</b><span class="cast-name">风衣女士</span><span class="cast-say">画风太像真人了？抱歉，我就长这样。</span></span>
         </button>
         <button class="cast-fig" type="button" data-model="taffy-302" data-ref="assets/cast/taffy-302-ref.jpg" data-head="assets/cast/taffy-302-head.webp" style="--w:383;--h:1100;--s:0.95;--m:url(assets/cast/taffy-302.webp)">
           <img class="cast-img" src="assets/cast/taffy-302.webp" alt="" width="383" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
@@ -495,7 +562,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
         </button>
         <button class="cast-fig" type="button" data-model="marine-face" data-ref="assets/cast/marine-face-ref.jpg" data-head="assets/cast/marine-face-head.webp" style="--w:438;--h:1100;--s:1.03;--m:url(assets/cast/marine-face.webp)">
           <img class="cast-img" src="assets/cast/marine-face.webp" alt="" width="438" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
-          <span class="cast-bub l"><b>Galatea .011</b><span class="cast-name">海盗船长</span><span class="cast-say">眼罩是造型，船是真的。</span></span>
+          <span class="cast-bub l"><b>Galatea .011</b><span class="cast-name">海盗船长</span><span class="cast-say">别问船停在哪，问就是刚靠岸。</span></span>
         </button>
         <button class="cast-fig" type="button" data-model="fp-cool-man" data-ref="assets/cast/fp-cool-man-ref.jpg" data-head="assets/cast/fp-cool-man-head.webp" style="--w:378;--h:1100;--s:1.04;--m:url(assets/cast/fp-cool-man.webp)">
           <img class="cast-img" src="assets/cast/fp-cool-man.webp" alt="" width="378" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
@@ -531,23 +598,23 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
         <button class="cd-close" type="button" aria-label="关闭"><span aria-hidden="true">✕</span></button>
         <div class="cd-grain" aria-hidden="true"></div><div class="cd-flash" aria-hidden="true"></div>
       </div>
-      <p class="note">模型都由 Galatea 在内测中生成，动作来自 Echuu 的动作库。</p>
+      <p class="note">全部模型均由 Galatea 直接生成，动作来自 Echuu 动作库。</p>
     </section>
 
     <figure class="wide art">
-      <img src="assets/key-4x5.jpg" alt="Galatea 官宣图：两张脸贴在一起，左边是本色的角色，右边发着光" loading="lazy">
-      <figcaption>官宣图里是同一个角色的两面：左边是 TA 被画出来以后的样子，右边是还没有形状时的那道光。</figcaption>
+      <img src="assets/key-4x5.jpg" alt="Galatea 主视觉：两张脸贴在一起，左边是本色的角色，右边发着光" loading="lazy">
+      <figcaption>主视觉里是同一个角色的两面：左边已经有了形状，右边还是那道光。</figcaption>
     </figure>
 
     <h2 id="shard"><span class="k">(4)</span><i class="plate" style="--p:url(assets/plate/scribble.svg);--pr:3.7;--pf:1" aria-hidden="true"></i><i class="glyph" style="--g:url(assets/glyph/shard.svg?v=2)" aria-hidden="true"></i><span class="tt">星碎</span></h2>
     <p>开场里两只手之间的那颗星，叫星碎。这个名字，和 Galatea 整套视觉的气质，都来自 yeule 的《电子脉络》：</p>
 
     <blockquote class="quote">
-      <p>而当你流泪的时候，<br>众人也与你一起流泪。<br>仿佛我们是从同一颗星碎上剪下来的，<br>尘埃。</p>
+      <p>而当你流泪的时候，<br>众人也与你一起流泪。<br>仿佛我们是从同一颗星碎上剪下来的，<br><span class="last">尘埃。</span></p>
       <cite>yeule《电子脉络》</cite>
     </blockquote>
 
-    <p>我们喜欢这里面的意思：你和你心里的 TA，本来就是同一种东西。所以 Galatea 里的光是蓝色的、碎的、有一点过曝，像一颗星裂开时的样子。</p>
+    <p>你和你心里的 TA，本来就是同一种东西。所以 Galatea 里的光是蓝色的、碎的、有一点过曝，像一颗星裂开时的样子。在这里，我们也用它来计量每一次让角色成形的能量。</p>
 
     <figure class="wide art">
       <img src="assets/gen/shadow-2.jpg" data-depth="assets/depth/shadow-2-depth.png" alt="她站在一面墙前，墙上投着一尊胸像巨大的影子，影子的侧脸和她相对" loading="lazy">
@@ -556,17 +623,19 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
     <h2 id="faq"><span class="k">(5)</span><i class="plate" style="--p:url(assets/plate/splat.svg);--pr:2.26;--pf:-1" aria-hidden="true"></i><i class="glyph" style="--g:url(assets/glyph/question.svg?v=2)" aria-hidden="true"></i><span class="tt">常见问题</span></h2>
     <dl class="faq">
       <dt>要等多久？</dt>
-      <dd>画设定图比较快。你确认之后的建模、绑定骨骼和做表情要更久，通常是几十分钟。页面上会显示预计剩余时间，你可以先离开，好了再回来。</dd>
+      <dd>设定图很快就能画好。你确认之后的建模、绑定骨骼和做表情要更久，通常是几十分钟，页面上会显示预计剩余时间。</dd>
       <dt>要花多少？</dt>
       <dd>生成一个角色需要 3,500 星碎。开始生成时先冻结这些星碎，角色交付成功才扣除；没有成功，全部退回。星碎可以在 Galatea 里充值。内测前 300 位激活的用户，每人获赠 3,800 星碎。</dd>
       <dt>参考图有什么要求？</dt>
-      <dd>PNG 或 JPG，每张不超过 10 MB，最多 3 张，正面全身效果最好。也可以只写一句描述，或者拍一张自拍。请使用你有权使用的图片。</dd>
+      <dd>PNG 或 JPG，每张不超过 10 MB，最多 3 张，正面全身效果最好。不传图，用文字或自拍也可以。仅限原创或已获授权的素材。</dd>
+      <dt>角色的版权归谁？可以用别人的 IP 吗？</dt>
+      <dd><p>原创角色的所有权与使用权完全归你。我们不占有创作者的劳动成果，也不会将你上传的素材或生成的角色用于任何 AI 模型训练。</p><p>同时，我们严禁使用未经授权的第三方 IP、他人作品或肖像来生成形象。由此引发的一切版权纠纷与法律后果，均由使用者自行承担。</p></dd>
       <dt>自拍会被上传吗？</dt>
       <dd>只有在你点「生成立绘」时才会发送到生成服务。在那之前，照片只留在你自己的页面上。</dd>
       <dt>不满意能改吗？</dt>
-      <dd>设定图可以一直改，直到你确认。确认之后才开始建模。</dd>
+      <dd>设定图可以一直改，直到你确认，确认前的修改不消耗星碎。确认之后才开始建模。</dd>
       <dt>做好的角色能拿去别处用吗？</dt>
-      <dd>角色保存在你的账户里。你可以在 Echuu 里直接开播，也可以下载 VRM 文件，在支持 VRM 的软件里使用。</dd>
+      <dd>可以。角色保存在你的账户里，除了在 Echuu 直接开播，也可以随时下载通用 VRM 文件，带去任何支持 VRM 的软件里使用。</dd>
     </dl>
 
     <h2 id="start"><span class="k">(6)</span><i class="plate" style="--p:url(assets/plate/crescent.svg);--pr:1.68;--pf:-1" aria-hidden="true"></i><i class="glyph" style="--g:url(assets/glyph/heart.svg?v=2)" aria-hidden="true"></i><span class="tt">怎么开始</span></h2>
@@ -821,8 +890,11 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
         const parts = []; let line = 0, k = 0;
         p.childNodes.forEach((n) => {
           if (n.nodeName === 'BR') { parts.push(n); line++; k = 0; return; }
-          if (n.nodeType !== 3) { parts.push(n); return; }
-          for (const c of n.textContent) { if (!c.trim()) { parts.push(document.createTextNode(c)); continue; } const s = document.createElement('span'); s.className = 'ch'; s.textContent = c; d = line * 1500 + k * 70; s.style.setProperty('--d', d); parts.push(s); k++; }
+          const into = n.nodeType === 3 ? parts : n.classList && n.classList.contains('last') ? [] : null;
+          if (!into) { parts.push(n); return; }
+          if (into !== parts) { line++; k = 0; }   // 最后一个词再停一拍
+          for (const c of n.textContent) { if (!c.trim()) { into.push(document.createTextNode(c)); continue; } const s = document.createElement('span'); s.className = 'ch'; s.textContent = c; d = line * 1500 + k * 70; s.style.setProperty('--d', d); into.push(s); k++; }
+          if (into !== parts) { n.replaceChildren(...into); parts.push(n); }
         });
         p.setAttribute('aria-label', p.textContent); p.replaceChildren(...parts); cd = d + 900;
       });
@@ -878,6 +950,30 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
   }, { passive: true });
 })();
 </script>
+<script>
+(() => {
+  // 目录细栏（宽屏）：正文在屏上、且没有通栏的图或角色排从细栏后面经过时才显出来；读到哪节，哪节亮
+  const rail = document.querySelector('.toc-rail'), main = document.querySelector('main.body');
+  if (!rail || !main) return;
+  const wide = matchMedia('(min-width: 1200px)');
+  const links = [...rail.querySelectorAll('a[href*="#"]')], heads = links.map((a) => document.getElementById(a.hash.slice(1)));
+  const bleeds = [...main.querySelectorAll('figure.art, .cast, figure.wide, .showcase.wide')];
+  let raf = 0;
+  const upd = () => {
+    raf = 0;
+    if (!wide.matches) { rail.classList.remove('on'); return; }
+    const vh = innerHeight, r = rail.getBoundingClientRect(), mr = main.getBoundingClientRect();
+    const inBody = mr.top < vh * .5 && mr.bottom > vh * .5;
+    const hit = bleeds.some((b) => { const q = b.getBoundingClientRect(); return q.top < r.bottom + 24 && q.bottom > r.top - 24; });
+    rail.classList.toggle('on', inBody && !hit);
+    let cur = -1; heads.forEach((h, i) => { if (h && h.getBoundingClientRect().top < vh * .4) cur = i; });
+    links.forEach((a, i) => (i === cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+  };
+  const req = () => { if (!raf) raf = requestAnimationFrame(upd); };
+  addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); wide.addEventListener('change', req); req();
+})();
+</script>
+
 
 <script>
 (() => {
@@ -1116,7 +1212,7 @@ gl_FragColor=vec4(col*a,a);}`;
     if (it.gl) new IntersectionObserver(([e]) => { it.on = e.isIntersecting; kick(); }, { rootMargin: '120px' }).observe(fig);
   };
   let raf = 0, mx = 0, my = 0, lastY = scrollY, spread = 0, t0 = performance.now(), lastT = t0;
-  const goal = (it) => { if (still) return 1; const r = it.img.getBoundingClientRect(), vh = innerHeight, c = r.top + Math.min(r.height, vh) / 2; return Math.max(0, Math.min(1, (vh * 1.02 - c) / (vh * .55))); };   // 图的中心到屏幕下沿才开始聚，读到图跟前（中心到屏幕中间偏上）才聚齐
+  const goal = (it) => { if (still) return 1; const r = it.img.getBoundingClientRect(), vh = innerHeight; return Math.max(0, Math.min(1, (vh - r.top) / (Math.min(r.height, vh) * .5))); };   // 图的上沿进屏开始聚，图露出一半就聚齐；之后一直是齐的（跳锚点、停在图前都不会半散着）
   const drawItem = (it, T, damp) => {
     const gl = it.gl;
     if (damp > 0 && it.mm) {                                   // 残影：上一帧压暗，再和这一帧取亮

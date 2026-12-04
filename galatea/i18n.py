@@ -313,3 +313,83 @@ _fix('生成一个角色需要 3,500 星碎。开始生成时先冻结这些星�
      'キャラクター 1 体の生成には、星のかけらが 3,500 個必要です。生成を始めるときに確保し、納品に成功したときだけ差し引きます。失敗した場合は全額戻ります。星のかけらは Galatea でチャージできます。ベータ版で最初に有効化した 300 人には、星のかけらを 3,800 個贈ります。')
 _fix('PNG 或 JPG，每张不超过 10 MB，最多 3 张，正面全身效果最好。也可以只写一句描述，或者拍一张自拍。请使用你有权使用的图片。',
      'PNG または JPG、1 枚 10 MB まで、最大 3 枚。全身・正面の画像だといちばんきれいに仕上がります。説明文だけ、自撮りだけでも大丈夫です。使用権のある画像をご利用ください。')
+
+# 2026-12-04 文案与排版改版：步骤名、四步表、FAQ 版权条目、奥维德只留 289–294 行
+T.update({
+ '定下形象': ("Settle the look", "姿を決める", "모습 정하기"),
+ '带 TA 出场': ("Take them on stage", "あの子とステージへ", "그 아이와 무대로"),
+ '2 形象': ("2 Look", "2 姿", "2 모습"),
+ '4 出场': ("4 Stage", "4 ステージ", "4 무대"),
+ '那是血肉之躯！拇指探触之下，脉搏正在跃动。此时，这位帕福斯英雄满怀深情地吐露最丰沛的言辞，向维纳斯致谢，并终于用自己的双唇紧贴上不再虚假的双唇；少女感受到了这番吻，羞红了脸，怯生生地将目光抬向光明，在望见苍穹的同时，也望见了她的爱人。':
+   ("It was a body! Under his thumb the veins were beating. Then the hero of Paphos poured out his fullest words of thanks to Venus, and at last pressed his lips to lips that were no longer false. The girl felt the kisses and blushed, and lifting her shy eyes to the light, she saw the sky and her lover at the same moment.",
+    "それは生きた身体だった。親指の下で脈が打っている。そのときパフォスの英雄は、ありったけの言葉でウェヌスに感謝し、ついに偽りではなくなった唇に自分の唇を重ねた。少女は口づけを感じて頬を染め、おずおずと目を光のほうへ上げて、空と同時に恋人を見た。",
+    "살아 있는 몸이었다! 엄지 아래에서 맥이 뛰고 있었다. 그때 파포스의 영웅은 가장 벅찬 말로 베누스에게 감사를 올리고, 마침내 더는 거짓이 아닌 입술에 자기 입술을 포갰다. 소녀는 입맞춤을 느끼고 얼굴을 붉히며, 수줍은 눈을 빛 쪽으로 들어 올려 하늘과 함께 연인을 보았다."),
+ '奥维德《变形记》第十卷 289–294 行':
+   ("Ovid, Metamorphoses 10.289–294", "オウィディウス『変身物語』第10巻 289–294行", "오비디우스 『변신 이야기』 제10권 289–294행"),
+ '很多人心里也有这样一个角色：草稿本上反复画过的人，故事里写过的名字，或者相册里一直留着、想变成另一个自己的那张自拍。TA 一直在那里，只是还没有形状。Galatea 做的事，就是把 TA 刻出来，再让 TA 睁开眼睛。':
+   ("Many of us carry a character like that: someone drawn again and again in a sketchbook, a name written into a story, or the selfie you keep in your camera roll because it shows the other self you want to become. They have always been there, just without a shape. Galatea carves them out, then lets them open their eyes.",
+    "多くの人の心にも、そんなキャラクターがいます。ノートに何度も描いた人、物語に書いた名前、あるいは、もうひとりの自分になりたくてアルバムに残している自撮り。ずっとそこにいるのに、まだ形がない。Galatea はその子を彫り出し、目をひらかせます。",
+    "많은 사람의 마음속에도 그런 캐릭터가 있습니다. 노트에 몇 번이고 그려 본 사람, 이야기 속에 써 둔 이름, 또는 또 다른 내가 되고 싶어서 앨범에 남겨 둔 셀카. 늘 거기 있었지만 아직 형태가 없을 뿐입니다. Galatea는 그 아이를 깎아 내고, 눈을 뜨게 합니다."),
+ '一共四步，只有第 3 步需要等。':
+   ("Four steps. Only step 3 involves waiting.", "ステップは 4 つ。待つのはステップ 3 だけです。", "모두 네 단계입니다. 기다려야 하는 건 3단계뿐입니다."),
+ '上传图片、写一句描述，或拍一张自拍':
+   ("Upload images, write a description, or take a selfie", "画像をアップロード、ひとこと説明、または自撮り", "이미지를 올리거나, 설명을 쓰거나, 셀카를 찍기"),
+ '拆解特征与风格': ("Breaks down the features and style", "特徴と画風を読み解く", "특징과 그림체를 분석"),
+ '画出立绘和三视图，按你的话微调':
+   ("Draws the illustration and three views, and fine‑tunes them from your words", "立ち絵と三面図を描き、あなたの言葉どおりに調整", "일러스트와 삼면도를 그리고, 당신의 말대로 다듬기"),
+ '需要几十分钟，可以先离开，进度会自动保存':
+   ("Takes tens of minutes. You can leave; progress saves automatically.", "数十分かかります。離れても進捗は自動で保存されます。", "수십 분 걸립니다. 떠나도 진행 상황은 자동으로 저장됩니다."),
+ '建模、绑骨、做表情和动作':
+   ("Builds the model, rigs it, makes expressions and motion", "モデル作成、ボーン設定、表情と動き", "모델링, 뼈대 설정, 표정과 동작"),
+ '带进直播间，或导出 VRM': ("Takes them live, or exports a VRM", "配信ルームへ、または VRM を書き出し", "방송실로 데려가거나 VRM으로 내보내기"),
+ '下面是内测里做出来的十三个角色。把鼠标放到一个人身上，听 TA 说一句话；点开可以 360° 转着看，旁边是做 TA 时用的参考图。':
+   ("Thirteen characters made during the beta. Hover over one to hear a line from them; open one to turn them through 360°, next to the reference image they were made from.",
+    "ベータ版で作られた 13 人のキャラクター。マウスを乗せるとひとこと話し、開くと 360° 回して見られます。横にあるのは、その子を作ったときの参考画像です。",
+    "베타에서 만들어진 캐릭터 열세 명입니다. 마우스를 올리면 한마디 하고, 열면 360° 돌려 볼 수 있습니다. 옆에는 그 아이를 만들 때 쓴 참고 이미지가 있습니다."),
+ '画风太像真人了？抱歉，我就长这样。':
+   ("Too realistic for the art style? Sorry, this is just how I look.", "リアルすぎる？ ごめんね、これが素顔なの。", "너무 실사 같다고? 미안, 원래 이렇게 생겼어."),
+ '别问船停在哪，问就是刚靠岸。':
+   ("Don’t ask where the ship is. It just came in.", "船はどこかって？ ちょうど港に着いたところ。", "배가 어디 있냐고? 방금 막 들어왔어."),
+ '全部模型均由 Galatea 直接生成，动作来自 Echuu 动作库。':
+   ("Every model was generated directly by Galatea; the motions come from Echuu’s motion library.",
+    "モデルはすべて Galatea が直接生成したもので、動きは Echuu のモーションライブラリから。",
+    "모델은 모두 Galatea가 직접 생성했고, 동작은 Echuu 동작 라이브러리에서 가져왔습니다."),
+ 'Galatea 主视觉：两张脸贴在一起，左边是本色的角色，右边发着光':
+   ("Galatea key visual: two faces pressed together, the character in her own colours on the left and glowing on the right",
+    "Galatea キービジュアル：寄り添う二つの顔。左は本来の色、右は光をまとっている",
+    "Galatea 키 비주얼: 맞닿은 두 얼굴, 왼쪽은 본래 색, 오른쪽은 빛난다"),
+ '主视觉里是同一个角色的两面：左边已经有了形状，右边还是那道光。':
+   ("The key visual shows two sides of one character: on the left she already has a shape; on the right she is still that light.",
+    "キービジュアルは、ひとりのキャラクターの二つの面。左はもう形を持ち、右はまだあの光のまま。",
+    "키 비주얼은 한 캐릭터의 두 얼굴입니다. 왼쪽은 이미 형태를 얻었고, 오른쪽은 아직 그 빛입니다."),
+ '你和你心里的 TA，本来就是同一种东西。所以 Galatea 里的光是蓝色的、碎的、有一点过曝，像一颗星裂开时的样子。在这里，我们也用它来计量每一次让角色成形的能量。':
+   ("The lines say that when you cry, everyone cries with you, as if we were all dust cut from the same star shard. You and the character in your heart are made of the same thing. So the light in Galatea is blue, broken and a little overexposed, like a star at the moment it cracks. Here, it is also how we measure the energy it takes to give each character a shape.",
+    "あなたが泣くとき、みんなも一緒に泣く。まるで同じ星のかけらから切り出された塵のように、という一節です。あなたと心の中のあの子は、もともと同じものでできている。だから Galatea の光は青く、砕けていて、少し露出オーバー。星が割れる瞬間のように。ここでは、キャラクターに形を与えるたびに使うエネルギーも、この光で数えます。",
+    "당신이 울 때 모두가 함께 운다, 마치 같은 별 조각에서 잘려 나온 먼지인 것처럼 — 이런 구절입니다. 당신과 마음속의 그 아이는 원래 같은 것으로 이루어져 있습니다. 그래서 Galatea의 빛은 파랗고, 부서져 있고, 조금 과하게 밝습니다. 별이 갈라지는 순간처럼. 여기서는 캐릭터에 형태를 줄 때마다 드는 에너지도 이 빛으로 셉니다."),
+ '设定图很快就能画好。你确认之后的建模、绑定骨骼和做表情要更久，通常是几十分钟，页面上会显示预计剩余时间。':
+   ("The character sheet is quick. Modelling, rigging and expressions after you confirm take longer, usually tens of minutes, and the page shows an estimate of the time left.",
+    "設定画はすぐにできあがります。確認後のモデル作成・ボーン設定・表情づくりには時間がかかり、ふつうは数十分です。残り時間の目安はページに表示されます。",
+    "설정화는 금방 나옵니다. 확인 후 모델링, 뼈대 설정, 표정 작업은 더 오래 걸려 보통 수십 분이며, 남은 예상 시간이 페이지에 표시됩니다."),
+ 'PNG 或 JPG，每张不超过 10 MB，最多 3 张，正面全身效果最好。不传图，用文字或自拍也可以。仅限原创或已获授权的素材。':
+   ("PNG or JPG, up to 10 MB each, at most 3 images; a full-body front view works best. No image? Text or a selfie works too. Original or licensed material only.",
+    "PNG または JPG、1 枚 10 MB まで、最大 3 枚。全身・正面の画像だといちばんきれいに仕上がります。画像がなくても、文章や自撮りで大丈夫です。オリジナル、または使用許諾を得た素材に限ります。",
+    "PNG 또는 JPG, 한 장에 10 MB 이하, 최대 3장. 정면 전신 이미지가 가장 좋습니다. 이미지가 없어도 글이나 셀카로 할 수 있습니다. 직접 만들었거나 사용 허락을 받은 자료만 쓸 수 있습니다."),
+ '角色的版权归谁？可以用别人的 IP 吗？':
+   ("Who owns the rights to my character? Can I use existing IPs?", "キャラクターの権利は誰のもの？ ほかの作品の IP は使えますか？", "캐릭터의 권리는 누구에게 있나요? 다른 IP를 써도 되나요?"),
+ '原创角色的所有权与使用权完全归你。我们不占有创作者的劳动成果，也不会将你上传的素材或生成的角色用于任何 AI 模型训练。':
+   ("If it’s your original character, full ownership and usage rights belong to you. We never claim rights over creators’ work, and we do not use your uploads or generated characters to train AI models.",
+    "オリジナルのキャラクターなら、所有権と使用権はすべてあなたのものです。私たちがクリエイターの成果を自分のものにすることはなく、あなたがアップロードした素材や生成したキャラクターを AI モデルの学習に使うこともありません。",
+    "직접 만든 캐릭터라면 소유권과 사용권은 모두 당신에게 있습니다. 우리는 창작자의 결과물을 가져가지 않으며, 당신이 올린 자료나 생성한 캐릭터를 AI 모델 학습에 쓰지 않습니다."),
+ '同时，我们严禁使用未经授权的第三方 IP、他人作品或肖像来生成形象。由此引发的一切版权纠纷与法律后果，均由使用者自行承担。':
+   ("We strictly prohibit generating characters from unauthorized third-party IPs, copyrighted artwork, or another person’s likeness. Users bear full legal responsibility for any infringement or consequences resulting from unauthorized use.",
+    "また、許諾のない第三者の IP、他人の作品や肖像からキャラクターを生成することは固く禁じています。それによって生じた著作権上の紛争や法的責任は、すべて利用者が負うものとします。",
+    "또한 허락받지 않은 제3자의 IP, 다른 사람의 작품이나 초상으로 캐릭터를 생성하는 것을 엄격히 금지합니다. 이로 인해 생기는 모든 저작권 분쟁과 법적 책임은 사용자에게 있습니다."),
+ '设定图可以一直改，直到你确认，确认前的修改不消耗星碎。确认之后才开始建模。':
+   ("You can keep revising the character sheet until you confirm, and revisions before confirming cost no Star Shards. Modelling starts only after you confirm.",
+    "設定画は確認するまで何度でも直せます。確認前の修正に星のかけらはかかりません。モデル作成は確認してから始まります。",
+    "설정화는 확인할 때까지 계속 고칠 수 있고, 확인 전 수정에는 별 조각이 들지 않습니다. 모델링은 확인한 뒤에 시작됩니다."),
+ '可以。角色保存在你的账户里，除了在 Echuu 直接开播，也可以随时下载通用 VRM 文件，带去任何支持 VRM 的软件里使用。':
+   ("Yes. Characters are saved to your account. Besides going live in Echuu, you can download a standard VRM file at any time and use it in any software that supports VRM.",
+    "はい。キャラクターはアカウントに保存されます。Echuu でそのまま配信できるほか、汎用の VRM ファイルをいつでもダウンロードして、VRM 対応のソフトで使えます。",
+    "네. 캐릭터는 계정에 저장됩니다. Echuu에서 바로 방송할 수 있고, 범용 VRM 파일을 언제든 내려받아 VRM을 지원하는 어떤 소프트웨어에서든 쓸 수 있습니다."),
+})
