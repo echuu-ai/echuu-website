@@ -44,6 +44,7 @@
 /* 英日韩页面里的西文用西文衬线（中文字体里的 ’ 是全角，会把 don’t 撑开）；中文段落仍用中文字体 */
 html:not([lang^="zh"]) { --f-serif: "Noto Serif", "Noto Serif SC", "Songti SC", "STSong", serif; }
 [lang^="zh"] { --f-serif: "Noto Serif SC", "Songti SC", "STSong", serif; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { background: var(--paper); color: var(--ink); font-family: var(--f-serif); margin: 0; }
 
 /* ---------- 开场：网页实时渲染，铺满窗口 ---------- */
@@ -72,10 +73,10 @@ body { background: var(--paper); color: var(--ink); font-family: var(--f-serif);
 a:focus-visible { outline: 2px solid var(--halo); outline-offset: 4px; border-radius: 2px; }
 /* 目录：正文开头 */
 .toc { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; font-size: 15px; border-top: 1px solid var(--ink); padding-top: 18px; }
-.toc a { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 12px; color: var(--ink); text-decoration: none; }
+.toc a { display: grid; grid-template-columns: max-content minmax(12px, 1fr) max-content; align-items: baseline; gap: 12px; color: var(--ink); text-decoration: none; }
 .toc a::after { content: ""; grid-column: 2; grid-row: 1; border-bottom: 1px dotted var(--rule); transform: translateY(-4px); }
-.toc .n { font: 400 12px var(--f-mono); color: var(--ink-soft); }
-.toc .t { grid-column: 3; }
+.toc .n { grid-column: 1; grid-row: 1; font: 400 12px var(--f-mono); color: var(--ink-soft); }
+.toc .t { grid-column: 3; grid-row: 1; white-space: nowrap; }   /* iOS 的 WebKit 会把 auto 列压到最窄，标题一词一行还溢出屏幕 */
 .toc a:hover .t, .toc a:focus-visible .t { color: var(--accent); }
 
 /* ---------- 正文 ---------- */
