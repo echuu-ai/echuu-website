@@ -152,24 +152,24 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .cast-detail .cd-head { transition: opacity .6s ease; } .cast-detail.is-live .cd-head { opacity: 0 !important; }
 .cd-light { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(40% 55% at 22% 40%, rgba(120,190,255,.18), transparent 70%), linear-gradient(105deg, transparent 40%, rgba(160,210,255,.07) 48%, transparent 56%); mix-blend-mode: screen; animation: cdleak 9s ease-in-out infinite alternate; }
 @keyframes cdleak { from { transform: translateX(-4%); } to { transform: translateX(6%); } }
-.cd-head { position: absolute; left: -2vw; bottom: 0; height: 100%; width: 58vw; object-fit: cover; object-position: 50% 30%; filter: saturate(.85) contrast(1.06) brightness(.95);
-  -webkit-mask: linear-gradient(90deg, #000 62%, transparent 98%), linear-gradient(0deg, transparent, #000 18%); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, #000 62%, transparent 98%) intersect, linear-gradient(0deg, transparent, #000 18%);
+.cd-head { position: absolute; left: calc(max(300px, 25vw) - 3vw); bottom: 0; height: 100%; width: 40vw; object-fit: cover; object-position: 50% 30%; filter: saturate(.85) contrast(1.06) brightness(.95);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 18%, #000 70%, transparent 98%), linear-gradient(0deg, transparent, #000 18%); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 18%, #000 70%, transparent 98%) intersect, linear-gradient(0deg, transparent, #000 18%);
   animation: cdpush 14s ease-out both; }
 @keyframes cdpush { from { transform: scale(1.08) translateX(-2%); } to { transform: scale(1); } }
-.cd-mark { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: flex; align-items: baseline; gap: 8px; font: 500 13px/1 var(--f-mono); letter-spacing: .34em; color: #fff; text-shadow: 0 0 18px rgba(120,190,255,.8); z-index: 2; white-space: nowrap; }
+.cd-mark { position: absolute; left: max(24px, 4vw); top: max(24px, 6vh); display: flex; align-items: baseline; gap: 8px; font: 500 13px/1 var(--f-mono); letter-spacing: .34em; color: #fff; text-shadow: 0 0 18px rgba(120,190,255,.8); z-index: 2; white-space: nowrap; }
 .cd-mark b { font-weight: 500; color: #6fb8ff; letter-spacing: .12em; }
 .cd-stage { position: absolute; right: 0; top: 0; bottom: 0; width: 46vw; min-height: 0; border-radius: 0; background: none; }
 .cd-cone { position: absolute; inset: 0; z-index: 1; mix-blend-mode: screen; pointer-events: none; background: radial-gradient(28% 6% at 50% 90%, rgba(150,205,255,.55), transparent 70%), conic-gradient(from 168deg at 50% -8%, transparent 0deg, rgba(150,205,255,.16) 10deg, rgba(190,225,255,.22) 12deg, rgba(150,205,255,.16) 14deg, transparent 24deg); }
-.cd-info { position: absolute; left: max(24px, 4vw); top: max(24px, 6vh); z-index: 2; max-width: 360px; }
-.cd-name { margin: 0 0 8px; font: 600 clamp(22px, 2.4vw, 30px)/1.25 var(--f-serif); color: #fff; }
-.cd-say { margin: 0; font-size: 16px; line-height: 1.7; color: #cfe2ff; }
-.cd-ref { position: absolute; right: calc(46vw - 40px); bottom: max(28px, 6vh); z-index: 3; margin: 0; width: clamp(120px, 12vw, 180px); padding: 8px 8px 6px; background: #f4f7fb; border-radius: 4px; transform: rotate(-4deg); box-shadow: 0 18px 40px rgba(0,0,0,.45); display: grid; gap: 6px; }
+.cd-info { position: absolute; left: max(24px, 4vw); top: calc(max(24px, 6vh) + 32px); z-index: 2; width: calc(max(300px, 25vw) - max(24px, 4vw) - 24px); }
+.cd-name { text-wrap: balance; margin: 0 0 8px; font: 600 clamp(22px, 2.4vw, 30px)/1.25 var(--f-serif); color: #fff; }
+.cd-say { text-wrap: pretty; margin: 0; font-size: 16px; line-height: 1.7; color: #cfe2ff; }
+.cd-ref { position: absolute; left: calc(max(24px, 4vw) + 4px); bottom: calc(max(24px, 4vh) + 70px); z-index: 3; margin: 0; width: clamp(120px, 12vw, 180px); padding: 8px 8px 6px; background: #f4f7fb; border-radius: 4px; transform: rotate(-4deg); box-shadow: 0 18px 40px rgba(0,0,0,.45); display: grid; gap: 6px; }
 .cd-ref img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 20%; border-radius: 2px; background: #fff; }
 .cd-ref figcaption { font: 500 10px/1.3 var(--f-mono); letter-spacing: .1em; color: #334; }
 /* 3D 舞台的基础样式（细节页里用） */
 .sc-stage { touch-action: pan-y; overflow: hidden; }
 /* 电脑上 3D 画布铺满整块：右边全身、左边特写（showcase.js 里两台机位合成）；字和按钮压在上面 */
-@media (min-width: 761px) { .cd-stage { left: 0; width: 100%; } .cd-cone { left: 54%; } .cast-detail .sc-load, .cast-detail .sc-tip, .cast-detail .sc-fail { left: 77%; } }
+@media (min-width: 761px) { .cd-stage { left: 0; width: 100%; } .cd-cone { left: 54%; bottom: 110px; -webkit-mask: linear-gradient(#000 78%, transparent); mask: linear-gradient(#000 78%, transparent); } .cast-detail .sc-load, .cast-detail .sc-tip, .cast-detail .sc-fail { left: 77%; } }
 .sc-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .3s ease; cursor: grab; } .sc-stage:not(.live) canvas { opacity: 0; } .sc-stage.dragging canvas { cursor: grabbing; }
 .sc-load, .sc-tip, .sc-fail { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .14em; white-space: nowrap; display: flex; gap: 8px; pointer-events: none; }
 .sc-load { top: 50%; opacity: 0; transition: opacity .3s ease; } .sc-stage.loading .sc-load { opacity: 1; }
@@ -178,11 +178,12 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .sc-motions { display: flex; flex-wrap: wrap; gap: 8px; }
 .sc-motion { padding: 10px 18px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font: 500 14px/1 var(--f-serif); cursor: pointer; white-space: nowrap; }
 .cast-detail .sc-motions { position: absolute; right: max(24px, 3vw); bottom: max(24px, 4vh); z-index: 3; justify-content: flex-end; max-width: 42vw; }
+@media (min-width: 761px) and (max-width: 1200px) { .cast-detail .sc-motions { flex-wrap: nowrap; gap: 6px; max-width: none; } .cast-detail .sc-motion { padding: 9px 12px; font-size: 13px; } }   /* 窄屏一排放下，不挤到提示和特写上 */
 .cast-detail .sc-motion { color: #eaf3ff; border-color: rgba(200,225,255,.35); background: rgba(10,20,60,.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .cast-detail .sc-motion[aria-pressed="true"] { background: #1d7cf2; border-color: #1d7cf2; }
 .cd-close, .cd-nav { position: absolute; z-index: 4; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(200,225,255,.35); background: rgba(10,20,60,.4); color: #fff; font: 400 18px/1 var(--f-mono); cursor: pointer; display: grid; place-items: center; }
 .cd-close { right: max(16px, 2vw); top: max(16px, 2vw); }
-.cd-prev { left: 50%; top: calc(46% + 34px); transform: translateX(-56px); } .cd-next { left: 50%; top: calc(46% + 34px); transform: translateX(12px); }
+.cd-prev { left: max(24px, 4vw); bottom: max(24px, 4vh); } .cd-next { left: calc(max(24px, 4vw) + 56px); bottom: max(24px, 4vh); }
 .cd-close:hover, .cd-nav:hover { background: #1d7cf2; border-color: #1d7cf2; }
 .cd-close:focus-visible, .cd-nav:focus-visible, .cast-detail .sc-motion:focus-visible { outline: 2px solid #9fd2ff; outline-offset: 2px; }
 .cd-grain { position: absolute; inset: -50%; pointer-events: none; opacity: .13; mix-blend-mode: overlay; z-index: 5;
@@ -197,16 +198,16 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .cast-detail.enter .cd-info, .cast-detail.enter .cd-ref, .cast-detail.enter .cd-mark { animation: cdrise .9s cubic-bezier(.2,.7,.2,1) .25s both; }
 @keyframes cdrise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
 .cast-detail .sc-load, .cast-detail .sc-tip, .cast-detail .sc-fail { color: #cfe6ff; }
-@media (min-width: 761px) { .cast-detail .sc-tip { bottom: calc(max(24px, 4vh) + 58px); } }   /* 让开下面那排动作按钮 */
+@media (min-width: 761px) { .cast-detail .sc-tip { bottom: calc(max(24px, 4vh) + 62px); } }   /* 让开下面那排动作按钮 */
 @media (max-width: 760px) {
-  /* 手机：上面一截是特写轮播，名字和台词压在它底部；下面是可以转的全身，最下面是左右翻和动作按钮。面板比一屏略高，往下滑看全身 */
+  /* 手机：上面一截是特写轮播，下面一条留给编号、名字和台词（不压在画面上）；下面是可以转的全身，最下面是左右翻和动作按钮。面板比一屏略高，往下滑看全身 */
   .cast-detail { height: clamp(760px, 116svh, 1000px); }
   .cd-stage canvas { -webkit-mask: none; mask: none; }
   .cd-stage { left: 0; width: 100%; top: 0; bottom: 0; }
-  .cd-cone { top: 43%; }
-  .cd-head { --ho: .5; --hf: saturate(.8) brightness(.85); opacity: var(--ho); filter: var(--hf); width: 100%; height: 43%; left: 0; top: 0; bottom: auto; -webkit-mask: linear-gradient(0deg, transparent 0, #000 30%); mask: linear-gradient(0deg, transparent 0, #000 30%); object-position: 50% 25%; }
-  .cd-mark { top: 32px; left: 20px; transform: none; font-size: 11px; }
-  .cd-info { top: auto; bottom: calc(57% + 30px); left: 20px; right: 20px; max-width: none; z-index: 3; } .cd-say { font-size: 14px; }
+  .cd-cone { top: calc(34% + 170px); }
+  .cd-head { --ho: .5; --hf: saturate(.8) brightness(.85); opacity: var(--ho); filter: var(--hf); width: 100%; height: 34%; left: 0; top: 0; bottom: auto; -webkit-mask: linear-gradient(0deg, transparent 0, #000 30%); mask: linear-gradient(0deg, transparent 0, #000 30%); object-position: 50% 25%; }
+  .cd-mark { top: calc(34% + 14px); left: 20px; font-size: 11px; }
+  .cd-info { top: calc(34% + 38px); left: 20px; right: 20px; width: auto; z-index: 3; } .cd-say { font-size: 14px; }
   .cd-ref { left: auto; right: 14px; top: 72px; bottom: auto; width: 88px; }
   .cast-detail .sc-tip { bottom: 140px; }
   .cast-detail .sc-motions { left: 12px; right: 12px; bottom: 20px; max-width: none; justify-content: center; flex-wrap: nowrap; gap: 6px; }
@@ -586,7 +587,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
 } }
 </script>
 <script type="module" src="galatea-vrm.js?v=21"></script>
-<script type="module" src="showcase.js?v=24"></script>
+<script type="module" src="showcase.js?v=25"></script>
 <script src="analytics.js?v=2" defer></script>
 <script>
 (() => {

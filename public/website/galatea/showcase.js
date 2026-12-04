@@ -83,15 +83,14 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
   function makeDual() {
     // 抗锯齿：后期链里的离屏画布默认不带 MSAA（画布自己的 antialias 管不到这里），两台机位各开 4x 多重采样
     const opt = { type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float') ? 4 : 0 }, rtL = new THREE.WebGLRenderTarget(1, 1, opt), rtR = new THREE.WebGLRenderTarget(1, 1, opt);
-    const quad = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tL: { value: rtL.texture }, tR: { value: rtR.texture }, uFlash: { value: 0 }, uVert: { value: 0 }, uSeam: { value: new THREE.Vector2(.47, .6) } },
+    const quad = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tL: { value: rtL.texture }, tR: { value: rtR.texture }, uFlash: { value: 0 }, uVert: { value: 0 }, uSeam: { value: new THREE.Vector2(.5, .6) }, uIn: { value: new THREE.Vector2(.22, .3) } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       // 电脑：特写在左、全身在右（uVert=0，按 x 分）；手机：特写在上、全身在下（uVert=1，按 y 分）
-      fragmentShader: `uniform sampler2D tL, tR; uniform float uFlash, uVert; uniform vec2 uSeam; varying vec2 vUv;
+      // 字不压在特写上：电脑上特写只占中间一段（uIn 之前是左边的字栏，露底色），手机上特写在 uSeam 前收掉，下面留一条给名字和台词
+      fragmentShader: `uniform sampler2D tL, tR; uniform float uFlash, uVert; uniform vec2 uSeam, uIn; varying vec2 vUv;
         void main(){ vec4 l = texture2D(tL, vUv), r = texture2D(tR, vUv); float co = mix(vUv.x, 1. - vUv.y, uVert);
-          // 特写稍压一点曝光；电脑上左上角压暗（名字和台词在那），手机上特写底部压暗（名字和台词压在那一条上）
-          l.rgb *= .8 * mix(mix(.5, 1., smoothstep(0., .55, length((vUv - vec2(0., 1.)) * vec2(1.5, 1.)))), 1. - .55 * smoothstep(uSeam.x - .17, uSeam.x + .02, co), uVert);
-          l.rgb = l.rgb * (1. + uFlash * 1.5) + uFlash * vec3(.2, .28, .42) * smoothstep(uSeam.y, uSeam.x * .4, co);
-          gl_FragColor = mix(l, r, smoothstep(uSeam.x, uSeam.y, co)); }` }));
+          l.rgb *= .74; l.rgb = l.rgb * (1. + uFlash * 1.5) + uFlash * vec3(.2, .28, .42) * smoothstep(uSeam.y, uIn.y, co);
+          gl_FragColor = mix(l, r, max(smoothstep(uSeam.x, uSeam.y, co), 1. - smoothstep(uIn.x, uIn.y, co))); }` }));
     const p = new Pass();
     p.setSize = (w, h) => { rtL.setSize(w, h); rtR.setSize(w, h); };
     p.render = (r, write) => {
@@ -111,10 +110,10 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     node.getWorldPosition(_v); _v.y += sh.hy != null ? sh.hy * headH : sh.dy * hgt;
     if (!S.tgt) S.tgt = _v.clone(); else S.tgt.lerp(_v, 1 - Math.exp(-dt * 5));   // 镜头跟着人走，有一点点拖后
     const k = reduced ? 0 : Math.min(1, age / sh.dur), ease = k * k * (3 - 2 * k);
-    const ang = S.yaw + THREE.MathUtils.degToRad(sh.a + 9 * ease), el = THREE.MathUtils.degToRad(sh.e), d = Math.max(sh.d * hgt, sh.hd * headH) * (1 - .14 * ease);
+    const ang = S.yaw + THREE.MathUtils.degToRad(sh.a + 9 * ease), el = THREE.MathUtils.degToRad(sh.e), d = Math.max(sh.d * hgt, sh.hd * headH) * (1 - .14 * ease) * (S.d2 || 1);
     cam2.position.set(S.tgt.x + Math.sin(ang) * Math.cos(el) * d, S.tgt.y + Math.sin(el) * d, S.tgt.z + Math.cos(ang) * Math.cos(el) * d); cam2.lookAt(S.tgt);
     const su = FX.spark.material.uniforms; su.uT.value = reduced ? 1.3 : t; su.uC.value.copy(S.tgt); su.uR.value = d * .32; su.uPx.value = Math.min(window.devicePixelRatio || 1, 1.5);
-    dual.quad.material.uniforms.uFlash.value = reduced ? 0 : Math.exp(-age * 6.5) * .85;
+    dual.quad.material.uniforms.uFlash.value = reduced ? 0 : Math.exp(-age * 6.5) * .55;
   }
   function resize() {
     if (!renderer) return;
@@ -122,10 +121,14 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     // 电脑上画布铺满整块：全身那台机位只占右边 46%（和原来一样取景），特写那台占左边 56%
     // 手机上下叠：上面 43% 是特写，下面到按钮区之前是全身
     const U2 = dual.quad.material.uniforms;
-    if (innerWidth > 760) { cam.aspect = w * .46 / h; cam.setViewOffset(w * .46, h, -w * .54, 0, w, h); cam2.aspect = w * .56 / h; cam2.setViewOffset(w * .56, h, 0, 0, w, h); U2.uVert.value = 0; U2.uSeam.value.set(.47, .6); }
-    else { const top = h * .43, bh = Math.max(200, h - 140 - top);
-      cam.aspect = w / bh; cam.setViewOffset(w, bh, 0, -top, w, h); cam2.aspect = w / (top * 1.1); cam2.setViewOffset(w, top * 1.1, 0, 0, w, h);
-      U2.uVert.value = 1; U2.uSeam.value.set((top - 50) / h, (top + 24) / h); }
+    // 电脑：左边 col 宽是字栏（名字、台词、参考图、翻页），特写在 col 到 62% 之间，全身在右边 46%
+    // 手机：上面 34% 是特写，下面留 BAND 高的一条放名字和台词（和 CSS 的 .cd-info 对齐），再往下是全身
+    if (innerWidth > 760) { const col = Math.max(300, w * .25), cw = w * .68 - col; S.d2 = 1.15;   // 特写窗比原来窄，退远一点免得挤
+      const bh = h - 110; cam.aspect = w * .46 / bh; cam.setViewOffset(w * .46, bh, -w * .54, 0, w, h);   // 全身脚下让出 110px 给提示和动作按钮 cam2.aspect = cw / h; cam2.setViewOffset(cw, h, -col, 0, w, h);
+      U2.uVert.value = 0; U2.uSeam.value.set(.55, .66); U2.uIn.value.set((col - 70) / w, (col + 110) / w); }
+    else { const BAND = 170, top = h * .34, bh = Math.max(200, h - 140 - top - BAND);
+      cam.aspect = w / bh; cam.setViewOffset(w, bh, 0, -(top + BAND), w, h); cam2.aspect = w / top; cam2.setViewOffset(w, top, 0, 0, w, h);
+      U2.uVert.value = 1; U2.uSeam.value.set((top - 70) / h, top / h); U2.uIn.value.set(-2, -1); S.d2 = 1; }
     cam.updateProjectionMatrix(); frame();
     // 两种尺寸都画底、做泛光（手机上原来那层侧脸背景由特写代替）
     useBloom = true; FX.bg.visible = true; renderer.setClearColor(0x000000, 0);
