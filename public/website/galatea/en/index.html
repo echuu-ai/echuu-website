@@ -125,31 +125,91 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .faq { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--ink); }
 .faq dt { font-size: 18px; font-weight: 600; padding: 20px 0 8px; }
 .faq dd { margin: 0; padding: 0 0 20px; font-size: 17px; line-height: 1.85; color: var(--ink); border-bottom: 1px solid var(--rule); text-wrap: pretty; }
-.showcase { display: grid; gap: 14px; }
-.sc-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
-.sc-tab { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font: 500 14px/1 var(--f-serif); cursor: pointer; white-space: nowrap; }
-.sc-tab img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: 50% 12%; background: #0b1648; }
-.sc-tab[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.sc-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 14px; }
-.sc-flow { display: grid; gap: 14px; align-content: start; }
-.sc-flow figure { margin: 0; display: grid; gap: 6px; }
-.sc-flow img { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: #fff; border-radius: 6px; }
-.sc-flow figcaption { font: 500 12px var(--f-mono); letter-spacing: .08em; color: var(--ink-soft); }
-.sc-stage { position: relative; min-height: 520px; border-radius: 8px; overflow: hidden; background: radial-gradient(ellipse 80% 60% at 50% 75%, #1c4fd1 0%, #0b1648 58%, #050812 100%); touch-action: pan-y; }
-.sc-stage canvas, .sc-poster { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sc-poster { object-fit: contain; transition: opacity .5s ease; filter: saturate(.9); }
-.sc-stage.live .sc-poster { opacity: 0; }
-.sc-stage canvas { transition: opacity .3s ease; } .sc-stage:not(.live) canvas { opacity: 0; }   /* 加载时只显示新角色的封面 */
-.sc-stage canvas { cursor: grab; } .sc-stage.dragging canvas { cursor: grabbing; }
-.sc-load, .sc-tip, .sc-fail { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .14em; color: #cfe6ff; white-space: nowrap; display: flex; gap: 8px; }
-.sc-load { bottom: 18px; opacity: 0; } .sc-stage.loading .sc-load { opacity: 1; }
-.sc-tip { bottom: 18px; opacity: 0; transition: opacity .6s ease; } .sc-stage.live .sc-tip { opacity: .75; }
+/* 角色并排：像一排人站着；鼠标放上去变成流动的蓝色剪影，头顶冒一句话；点开是全屏的细节 */
+.cast { width: 100vw; margin-left: calc(50% - 50vw); display: grid; gap: 18px; }
+.cast-row { --fh: clamp(300px, 30vw, 440px); display: flex; align-items: flex-end; justify-content: center; padding: 120px max(16px, 3vw) 8px; overflow-x: auto; scrollbar-width: none; }
+.cast-row::-webkit-scrollbar { display: none; }
+.cast-fig { position: relative; flex: 0 0 auto; height: calc(var(--fh) * var(--s)); aspect-ratio: var(--w) / var(--h); margin: 0 calc(var(--fh) * -.012); padding: 0; border: 0; background: none; cursor: pointer; color: inherit; font: inherit; }
+.cast-img, .cast-sil { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cast-img { object-fit: contain; object-position: 50% 100%; transition: filter .5s ease, opacity .35s ease, transform .5s cubic-bezier(.2,.7,.2,1); }
+.cast-sil { -webkit-mask: var(--m) center bottom / contain no-repeat; mask: var(--m) center bottom / contain no-repeat; opacity: 0; transition: opacity .35s ease;
+  background: linear-gradient(160deg, transparent 0 30%, rgba(255,255,255,.75) 42%, transparent 54%) 0 0 / 100% 260% no-repeat, radial-gradient(120% 60% at 50% 18%, #a9dcff 0%, transparent 60%),
+    repeating-linear-gradient(172deg, rgba(150,215,255,.0) 0 14px, rgba(150,215,255,.28) 18px, rgba(150,215,255,0) 26px), linear-gradient(180deg, #2f7bff 0%, #1442d6 45%, #0a1e7a 100%);
+  animation: castflow 2.4s linear infinite paused; }
+@keyframes castflow { from { background-position: 0 130%, 0 0, 0 0, 0 0; } to { background-position: 0 -130%, 0 0, 0 -104px, 0 0; } }
+.cast-bub { position: absolute; bottom: calc(100% + 6px); z-index: 2; display: grid; gap: 2px; width: max-content; max-width: 264px; padding: 9px 14px 10px; text-wrap: balance; border-radius: 18px; background: #1d7cf2; color: #fff; text-align: left;
+  font: 400 14px/1.45 var(--f-serif); opacity: 0; transform: translateY(8px) scale(.94); transform-origin: 20% 100%; transition: opacity .25s ease, transform .35s cubic-bezier(.2,.9,.3,1.3); pointer-events: none; }
+.cast-bub.r { left: 40%; } .cast-bub.l { right: 40%; transform-origin: 80% 100%; }
+.cast-bub::after { content: ""; position: absolute; top: calc(100% - 1px); border: 8px solid transparent; border-top: 14px solid #1d7cf2; }
+.cast-bub.r::after { left: 16px; border-left-width: 2px; } .cast-bub.l::after { right: 16px; border-right-width: 2px; }
+.cast-bub b { font: 500 11px/1.4 var(--f-mono); letter-spacing: .08em; opacity: .8; } .cast-name { font-weight: 600; }
+.cast-row:hover .cast-fig:not(:hover) .cast-img { filter: brightness(.5) saturate(.6); }
+.cast-fig:hover .cast-img, .cast-fig:focus-visible .cast-img { opacity: 0; }
+.cast-fig:hover .cast-sil, .cast-fig:focus-visible .cast-sil { opacity: 1; animation-play-state: running; }
+.cast-fig:hover .cast-bub, .cast-fig:focus-visible .cast-bub { opacity: 1; transform: none; }
+.cast-fig:hover, .cast-fig:focus-visible { z-index: 3; filter: drop-shadow(0 0 22px rgba(70, 150, 255, .55)); outline: none; }
+.cast .note { width: min(660px, 100% - 32px); margin: 0 auto; }
+@media (hover: none), (max-width: 760px) { .cast-row { justify-content: flex-start; padding-top: 24px; --fh: 300px; scroll-snap-type: x proximity; } .cast-fig { scroll-snap-align: center; margin: 0 2px; } .cast-bub { display: none; } }
+/* 细节：左边大特写，中间一行字，右边可以转的 3D；打光、颗粒、进场的一道闪 */
+.cast-detail { position: fixed; inset: 0; z-index: 60; overflow: hidden; color: #eaf3ff; background: radial-gradient(90% 70% at 72% 60%, #10256e 0%, #060c26 55%, #020309 100%); }
+.cast-detail[hidden] { display: none; }
+.cd-light { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(40% 55% at 22% 40%, rgba(120,190,255,.18), transparent 70%), linear-gradient(105deg, transparent 40%, rgba(160,210,255,.07) 48%, transparent 56%); mix-blend-mode: screen; animation: cdleak 9s ease-in-out infinite alternate; }
+@keyframes cdleak { from { transform: translateX(-4%); } to { transform: translateX(6%); } }
+.cd-head { position: absolute; left: -2vw; bottom: 0; height: 100%; width: 58vw; object-fit: cover; object-position: 50% 30%; filter: saturate(.85) contrast(1.06) brightness(.95);
+  -webkit-mask: linear-gradient(90deg, #000 62%, transparent 98%), linear-gradient(0deg, transparent, #000 18%); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, #000 62%, transparent 98%) intersect, linear-gradient(0deg, transparent, #000 18%);
+  animation: cdpush 14s ease-out both; }
+@keyframes cdpush { from { transform: scale(1.08) translateX(-2%); } to { transform: scale(1); } }
+.cd-mark { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: flex; align-items: baseline; gap: 8px; font: 500 13px/1 var(--f-mono); letter-spacing: .34em; color: #fff; text-shadow: 0 0 18px rgba(120,190,255,.8); z-index: 2; white-space: nowrap; }
+.cd-mark b { font-weight: 500; color: #6fb8ff; letter-spacing: .12em; }
+.cd-stage { position: absolute; right: 0; top: 0; bottom: 0; width: 46vw; min-height: 0; border-radius: 0; background: none; }
+.cd-cone { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(28% 6% at 50% 90%, rgba(150,205,255,.55), transparent 70%), conic-gradient(from 168deg at 50% -8%, transparent 0deg, rgba(150,205,255,.16) 10deg, rgba(190,225,255,.22) 12deg, rgba(150,205,255,.16) 14deg, transparent 24deg); }
+.cd-info { position: absolute; left: max(24px, 4vw); top: max(24px, 6vh); z-index: 2; max-width: 360px; }
+.cd-name { margin: 0 0 8px; font: 600 clamp(22px, 2.4vw, 30px)/1.25 var(--f-serif); color: #fff; }
+.cd-say { margin: 0; font-size: 16px; line-height: 1.7; color: #cfe2ff; }
+.cd-ref { position: absolute; right: calc(46vw - 40px); bottom: max(28px, 6vh); z-index: 3; margin: 0; width: clamp(120px, 12vw, 180px); padding: 8px 8px 6px; background: #f4f7fb; border-radius: 4px; transform: rotate(-4deg); box-shadow: 0 18px 40px rgba(0,0,0,.45); display: grid; gap: 6px; }
+.cd-ref img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 20%; border-radius: 2px; background: #fff; }
+.cd-ref figcaption { font: 500 10px/1.3 var(--f-mono); letter-spacing: .1em; color: #334; }
+/* 3D 舞台的基础样式（细节页里用） */
+.sc-stage { touch-action: pan-y; overflow: hidden; }
+.sc-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .3s ease; cursor: grab; } .sc-stage:not(.live) canvas { opacity: 0; } .sc-stage.dragging canvas { cursor: grabbing; }
+.sc-load, .sc-tip, .sc-fail { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: .14em; white-space: nowrap; display: flex; gap: 8px; pointer-events: none; }
+.sc-load { top: 50%; opacity: 0; transition: opacity .3s ease; } .sc-stage.loading .sc-load { opacity: 1; }
+.sc-tip { bottom: 18px; opacity: 0; transition: opacity .6s ease; } .sc-stage.live .sc-tip { opacity: .6; }
 .sc-fail { top: 50%; opacity: 0; } .sc-stage.failed .sc-fail { opacity: 1; }
 .sc-motions { display: flex; flex-wrap: wrap; gap: 8px; }
 .sc-motion { padding: 10px 18px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font: 500 14px/1 var(--f-serif); cursor: pointer; white-space: nowrap; }
-.sc-motion[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-.sc-tab:focus-visible, .sc-motion:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (max-width: 760px) { .sc-body { display: contents; } .sc-flow { grid-template-columns: 1fr 1fr; order: 3; } .sc-stage { min-height: 460px; order: 1; } .sc-motions { order: 2; } .showcase .note { order: 4; } }   /* 手机：3D 在上，动作按钮紧跟着，参考和设定图放后面 */
+.cast-detail .sc-motions { position: absolute; right: max(24px, 3vw); bottom: max(24px, 4vh); z-index: 3; justify-content: flex-end; max-width: 42vw; }
+.cast-detail .sc-motion { color: #eaf3ff; border-color: rgba(200,225,255,.35); background: rgba(10,20,60,.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.cast-detail .sc-motion[aria-pressed="true"] { background: #1d7cf2; border-color: #1d7cf2; }
+.cd-close, .cd-nav { position: absolute; z-index: 4; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(200,225,255,.35); background: rgba(10,20,60,.4); color: #fff; font: 400 18px/1 var(--f-mono); cursor: pointer; display: grid; place-items: center; }
+.cd-close { right: max(16px, 2vw); top: max(16px, 2vw); }
+.cd-prev { left: 50%; top: calc(46% + 34px); transform: translateX(-56px); } .cd-next { left: 50%; top: calc(46% + 34px); transform: translateX(12px); }
+.cd-close:hover, .cd-nav:hover { background: #1d7cf2; border-color: #1d7cf2; }
+.cd-close:focus-visible, .cd-nav:focus-visible, .cast-detail .sc-motion:focus-visible { outline: 2px solid #9fd2ff; outline-offset: 2px; }
+.cd-grain { position: absolute; inset: -50%; pointer-events: none; opacity: .13; mix-blend-mode: overlay; z-index: 5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); animation: cdgrain .9s steps(6) infinite; }
+@keyframes cdgrain { 0% { transform: translate(0,0); } 33% { transform: translate(-3%,2%); } 66% { transform: translate(2%,-3%); } 100% { transform: translate(0,0); } }
+.cd-flash { position: absolute; inset: 0; pointer-events: none; z-index: 6; opacity: 0; background: radial-gradient(60% 60% at 50% 50%, #fff, rgba(170,215,255,.6) 50%, transparent 80%); }
+.cast-detail.enter .cd-flash { animation: cdflash .7s ease-out; }
+@keyframes cdflash { 0% { opacity: 0; } 12% { opacity: .85; } 100% { opacity: 0; } }
+.cast-detail.enter .cd-head { animation: cdin 1.1s cubic-bezier(.2,.7,.2,1) both, cdpush 14s ease-out both; }
+@keyframes cdin { from { opacity: 0; filter: blur(14px) saturate(.4) brightness(2); } to { opacity: var(--ho, 1); filter: var(--hf, saturate(.85) contrast(1.06) brightness(.95)); } }
+.cast-detail.enter .cd-head::after { content: none; }
+.cast-detail.enter .cd-info, .cast-detail.enter .cd-ref, .cast-detail.enter .cd-mark { animation: cdrise .9s cubic-bezier(.2,.7,.2,1) .25s both; }
+@keyframes cdrise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+.cast-detail .sc-load, .cast-detail .sc-tip, .cast-detail .sc-fail { color: #cfe6ff; }
+@media (max-width: 760px) {
+  /* 手机上侧脸退成背景里的一层淡影，人站在前面 */
+  .cd-head { --ho: .28; --hf: blur(2px) saturate(.6) brightness(.8); opacity: var(--ho); filter: var(--hf); width: 100vw; height: 62vh; left: 0; top: 0; bottom: auto; -webkit-mask: linear-gradient(0deg, transparent 0, #000 40%); mask: linear-gradient(0deg, transparent 0, #000 40%); object-position: 50% 25%; }
+  .cd-stage { width: 100vw; top: 64px; bottom: 210px; }
+  .cd-mark { top: 32px; left: 20px; transform: none; font-size: 11px; }
+  .cd-info { top: auto; bottom: 150px; left: 20px; right: 20px; max-width: none; z-index: 3; } .cd-say { font-size: 14px; }
+  .cd-ref { left: 14px; right: auto; top: 64px; bottom: auto; width: 88px; }
+  .cast-detail .sc-motions { left: 16px; right: 16px; bottom: 20px; max-width: none; justify-content: center; }
+  .cast-detail .sc-motion { padding: 9px 14px; font-size: 13px; }
+  .cd-prev, .cd-next { top: auto; bottom: 86px; } .cd-prev { left: auto; right: 72px; transform: none; } .cd-next { left: auto; right: 20px; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .cast-sil, .cd-light, .cd-grain, .cd-head { animation: none !important; } .cast-detail.enter .cd-flash { animation: none; } }
 .notes { display: grid; gap: 22px; }
 .notes .notes-h { margin: 12px 0 0; font-size: 20px; font-weight: 600; line-height: 1.45; }
 .notes figure img { border-radius: 6px; }
@@ -358,36 +418,47 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
     </div>
 
     <h2 id="cases"><span class="k">(3)</span>See them move</h2>
-    <p>These are real characters made during the beta, each laid out as your reference → the approved sheet → the 3D character. Drag the character to turn them, and try a few motions.</p>
-    <section class="showcase wide" id="showcase" aria-label="See them move" data-model-base="assets/models/">
-      <div class="sc-tabs" role="tablist" aria-label="Choose a character">
-        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-catgirl" data-ref="assets/results/auto-catgirl-ref.jpg" data-sheet="assets/results/auto-catgirl-sheet.jpg" data-poster="assets/results/auto-catgirl-3d.webp"><img src="assets/results/auto-catgirl-3d.webp" alt="" loading="lazy"><span>Cat-eared student</span></button>
-        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-sleepy" data-ref="assets/results/auto-sleepy-ref.jpg" data-sheet="assets/results/auto-sleepy-sheet.jpg" data-poster="assets/results/auto-sleepy-3d.webp"><img src="assets/results/auto-sleepy-3d.webp" alt="" loading="lazy"><span>Boy in a hoodie</span></button>
-        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-wizard" data-ref="assets/results/auto-wizard-ref.jpg" data-sheet="assets/results/auto-wizard-sheet.jpg" data-poster="assets/results/auto-wizard-3d.webp"><img src="assets/results/auto-wizard-3d.webp" alt="" loading="lazy"><span>Wizard in a star robe</span></button>
-        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="auto-toon" data-ref="assets/results/auto-toon-ref.jpg" data-sheet="assets/results/auto-toon-sheet.jpg" data-poster="assets/results/auto-toon-3d.webp"><img src="assets/results/auto-toon-3d.webp" alt="" loading="lazy"><span>Western cartoon</span></button>
-        <button class="sc-tab" role="tab" type="button" aria-selected="false" data-model="bv-nailv" data-ref="assets/results/bv-nailv-ref.jpg" data-sheet="assets/results/bv-nailv-sheet.jpg" data-poster="assets/results/bv-nailv-3d.webp"><img src="assets/results/bv-nailv-3d.webp" alt="" loading="lazy"><span>Flower crown and gown</span></button>
+    <p>Nine characters made during the beta, each in a different style. Hover over one to hear what they have to say; open one to turn them all the way round, next to the reference image they were made from.</p>
+    <section class="cast" id="showcase" aria-label="See them move" data-model-base="assets/models/">
+      <div class="cast-row">
+        <button class="cast-fig" type="button" data-model="auto-catgirl" data-ref="assets/cast/auto-catgirl-ref.jpg" data-head="assets/cast/auto-catgirl-head.webp" style="--w:322;--h:1100;--s:1;--m:url(assets/cast/auto-catgirl.webp)">
+          <img class="cast-img" src="assets/cast/auto-catgirl.webp" alt="" width="322" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
+          <span class="cast-bub r"><b>Galatea .001</b><span class="cast-name">Cat-eared student</span><span class="cast-say">The tail grew on its own. Honestly.</span></span>
+        </button>
+        <button class="cast-fig" type="button" data-model="auto-sliteyes" data-ref="assets/cast/auto-sliteyes-ref.jpg" data-head="assets/cast/auto-sliteyes-head.webp" style="--w:297;--h:1100;--s:1.02;--m:url(assets/cast/auto-sliteyes.webp)">
+          <img class="cast-img" src="assets/cast/auto-sliteyes.webp" alt="" width="297" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
+          <span class="cast-bub r"><b>Galatea .002</b><span class="cast-name">Man in a kimono</span><span class="cast-say">Narrow eyes don’t mean I’m not watching.</span></span>
+        </button>
+        <button class="cast-fig" type="button" data-model="auto-sleepy" data-ref="assets/cast/auto-sleepy-ref.jpg" data-head="assets/cast/auto-sleepy-head.webp" style="--w:358;--h:1100;--s:0.98;--m:url(assets/cast/auto-sleepy.webp)">
+          <img class="cast-img" src="assets/cast/auto-sleepy.webp" alt="" width="358" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
+          <span class="cast-bub r"><b>Galatea .003</b><span class="cast-name">Boy in a hoodie</span><span class="cast-say">Nothing’s playing in these headphones. I just don’t feel like talking.</span></span>
+        </button>
+        <button class="cast-fig" type="button" data-model="auto-chibi-boy" data-ref="assets/cast/auto-chibi-boy-ref.jpg" data-head="assets/cast/auto-chibi-boy-head.webp" style="--w:520;--h:948;--s:0.62;--m:url(assets/cast/auto-chibi-boy.webp)">
+          <img class="cast-img" src="assets/cast/auto-chibi-boy.webp" alt="" width="520" height="948" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
+          <span class="cast-bub r"><b>Galatea .004</b><span class="cast-name">Kid in a raincoat</span><span class="cast-say">Is it raining? Then I’m going puddle-jumping.</span></span>
+        </button>
+        <button class="cast-fig" type="button" data-model="tfa-violet" data-ref="assets/cast/tfa-violet-ref.jpg" data-head="assets/cast/tfa-violet-head.webp" style="--w:327;--h:1100;--s:1;--m:url(assets/cast/tfa-violet.webp)">
+          <img class="cast-img" src="assets/cast/tfa-violet.webp" alt="" width="327" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
+          <span class="cast-bub r"><b>Galatea .005</b><span class="cast-name">Agent in violet</span><span class="cast-say">The boots are magnetic. Sorry about the noise.</span></span>
+        </button>
+        <button class="cast-fig" type="button" data-model="auto-semireal" data-ref="assets/cast/auto-semireal-ref.jpg" data-head="assets/cast/auto-semireal-head.webp" style="--w:353;--h:1100;--s:1;--m:url(assets/cast/auto-semireal.webp)">
+          <img class="cast-img" src="assets/cast/auto-semireal.webp" alt="" width="353" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
+          <span class="cast-bub r"><b>Galatea .006</b><span class="cast-name">Woman in a trench coat</span><span class="cast-say">I’m a little more realistic than the others. Don’t mind me.</span></span>
+        </button>
+        <button class="cast-fig" type="button" data-model="auto-wizard" data-ref="assets/cast/auto-wizard-ref.jpg" data-head="assets/cast/auto-wizard-head.webp" style="--w:459;--h:1100;--s:1.04;--m:url(assets/cast/auto-wizard.webp)">
+          <img class="cast-img" src="assets/cast/auto-wizard.webp" alt="" width="459" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
+          <span class="cast-bub l"><b>Galatea .007</b><span class="cast-name">Wizard in a star robe</span><span class="cast-say">I’ve counted every star on this robe.</span></span>
+        </button>
+        <button class="cast-fig" type="button" data-model="fp-cool-man" data-ref="assets/cast/fp-cool-man-ref.jpg" data-head="assets/cast/fp-cool-man-head.webp" style="--w:378;--h:1100;--s:1.04;--m:url(assets/cast/fp-cool-man.webp)">
+          <img class="cast-img" src="assets/cast/fp-cool-man.webp" alt="" width="378" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
+          <span class="cast-bub l"><b>Galatea .008</b><span class="cast-name">Man in a black coat</span><span class="cast-say">The glasses are for show. The cold shoulder is real.</span></span>
+        </button>
+        <button class="cast-fig" type="button" data-model="full-sweater" data-ref="assets/cast/full-sweater-ref.jpg" data-head="assets/cast/full-sweater-head.webp" style="--w:354;--h:1100;--s:0.97;--m:url(assets/cast/full-sweater.webp)">
+          <img class="cast-img" src="assets/cast/full-sweater.webp" alt="" width="354" height="1100" loading="lazy" decoding="async"><span class="cast-sil" aria-hidden="true"></span>
+          <span class="cast-bub l"><b>Galatea .009</b><span class="cast-name">White hair, big sweater</span><span class="cast-say">The sweater’s a size too big. On purpose.</span></span>
+        </button>
       </div>
-      <div class="sc-body">
-        <div class="sc-flow">
-          <figure><img class="sc-ref" src="assets/results/auto-catgirl-ref.jpg" alt=""><figcaption>Your reference</figcaption></figure>
-          <figure><img class="sc-sheet" src="assets/results/auto-catgirl-sheet.jpg" alt=""><figcaption>Approved sheet</figcaption></figure>
-        </div>
-        <div class="sc-stage">
-          <img class="sc-poster" src="assets/results/auto-catgirl-3d.webp" alt="">
-          <canvas class="sc-canvas" aria-label="A 3D character you can drag to turn"></canvas>
-          <div class="sc-load"><span>Downloading the 3D model</span><b class="sc-pct"></b></div>
-          <p class="sc-tip">Drag to turn</p>
-          <p class="sc-fail">The model didn’t load. Try another.</p>
-        </div>
-      </div>
-      <div class="sc-motions" role="group" aria-label="Motions">
-        <button class="sc-motion" type="button" data-motion="idle" aria-pressed="true">Idle</button>
-        <button class="sc-motion" type="button" data-motion="wave" aria-pressed="false">Wave</button>
-        <button class="sc-motion" type="button" data-motion="talk" aria-pressed="false">Talk</button>
-        <button class="sc-motion" type="button" data-motion="sing" aria-pressed="false">Sing</button>
-        <button class="sc-motion" type="button" data-motion="dance" aria-pressed="false">Dance</button>
-      </div>
-      <p class="note">All models were generated by Galatea during the beta; the motions come from Echuu’s motion library. Each model is about 12 MB and only downloads when you scroll here.</p>
+      <p class="note">All models were generated by Galatea during the beta; the motions come from Echuu’s motion library. Each model is about 12 MB and only downloads when you open it.</p>
     </section>
 
     <figure class="wide art">
@@ -433,6 +504,32 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
   </div>
 </main>
 
+<div class="cast-detail" id="cast-detail" role="dialog" aria-modal="true" aria-label="See them move" hidden>
+  <div class="cd-light" aria-hidden="true"></div>
+  <img class="cd-head" alt="" aria-hidden="true">
+  <div class="cd-mark" aria-hidden="true"><span>GALATEA</span><b class="cd-no"></b></div>
+  <div class="cd-stage sc-stage">
+    <div class="cd-cone" aria-hidden="true"></div>
+    <canvas class="sc-canvas" aria-label="A 3D character you can drag to turn"></canvas>
+    <div class="sc-load"><span>Downloading the 3D model</span><b class="sc-pct"></b></div>
+    <p class="sc-tip">Drag to turn</p>
+    <p class="sc-fail">The model didn’t load. Try another.</p>
+  </div>
+  <div class="cd-info"><h3 class="cd-name"></h3><p class="cd-say"></p></div>
+  <figure class="cd-ref"><img class="sc-ref" alt=""><figcaption>Your reference</figcaption></figure>
+  <div class="sc-motions" role="group" aria-label="Motions">
+    <button class="sc-motion" type="button" data-motion="idle" aria-pressed="true">Idle</button>
+    <button class="sc-motion" type="button" data-motion="wave" aria-pressed="false">Wave</button>
+    <button class="sc-motion" type="button" data-motion="talk" aria-pressed="false">Talk</button>
+    <button class="sc-motion" type="button" data-motion="sing" aria-pressed="false">Sing</button>
+    <button class="sc-motion" type="button" data-motion="dance" aria-pressed="false">Dance</button>
+  </div>
+  <button class="cd-nav cd-prev" type="button" aria-label="Previous"><span aria-hidden="true">←</span></button>
+  <button class="cd-nav cd-next" type="button" aria-label="Next"><span aria-hidden="true">→</span></button>
+  <button class="cd-close" type="button" aria-label="Close"><span aria-hidden="true">✕</span></button>
+  <div class="cd-grain" aria-hidden="true"></div><div class="cd-flash" aria-hidden="true"></div>
+</div>
+
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js",
@@ -442,7 +539,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
 } }
 </script>
 <script type="module" src="galatea-vrm.js?v=21"></script>
-<script type="module" src="showcase.js?v=18"></script>
+<script type="module" src="showcase.js?v=19"></script>
 <script>
 (() => {
   // 滚动：整段开场是一卷影片，进度交给渲染器（推进星星 → 相遇 → 四步），文字卡跟着进度出现
@@ -1081,6 +1178,22 @@ gl_FragColor=vec4(col*a,a);}`;
   };
   const shower = (n, spread) => { for (let i = 0; i < n; i++) setTimeout(() => tink(.4 + Math.random() * .6), Math.random() * spread); };
   addEventListener('galatea:gather', () => shower(7, 1400));     // 插图聚拢时一串碎响
+  // 角色一排 / 细节页：悬停一声轻响，打开是一阵风扫过加一串碎响，关上是风往回收，翻页一声短的
+  const whoosh = (up, dur = .9, v = 1) => {
+    if (!ctx || ctx.state !== 'running') return;
+    const t = ctx.currentTime + .01, s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = ctx._wb || (ctx._wb = noise(2)); bp.type = 'bandpass'; bp.Q.value = 1.4;
+    bp.frequency.setValueAtTime(up ? 380 : 2600, t); bp.frequency.exponentialRampToValueAtTime(up ? 2800 : 340, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16 * v, t + dur * .45); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(bp).connect(g); g.connect(master); g.connect(wet); s.start(t); s.stop(t + dur + .05);
+  };
+  addEventListener('galatea:sfx', (e) => {
+    const k = e.detail;
+    if (k === 'hover') tink(.45);
+    else if (k === 'open') { whoosh(true, 1); setTimeout(() => shower(6, 700), 260); }
+    else if (k === 'close') whoosh(false, .7, .8);
+    else if (k === 'step') { whoosh(true, .35, .5); tink(.3); }
+  });
   let st = 0; addEventListener('galatea:stir', () => { const n = performance.now(); if (n - st > 140) { st = n; tink(.35); } });
   addEventListener('scroll', () => { if (!ctx || !windG) return; const y = scrollY, v = Math.min(1, Math.abs(y - lastY) / 80); lastY = y; gust = Math.max(gust, v); windG.gain.setTargetAtTime(.05 + gust * .07, ctx.currentTime, .4); gust *= .85; }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
@@ -1088,5 +1201,4 @@ gl_FragColor=vec4(col*a,a);}`;
   const rmGate = () => ev.forEach((e) => removeEventListener(e, start, true));
   ev.forEach((e) => addEventListener(e, start, true));
 })();
-</script>
 </script>

@@ -1,19 +1,19 @@
-// 「会动的 TA」：内测里生成的真实模型，滚到这一节才下载（每个约 12 MB，gzip 存放，浏览器里解压），
-// 可以拖动转身，动作来自 Echuu 的 vrma 动作库，切换时淡入淡出；说话 / 唱歌时嘴跟着动。
+// 「会动的 TA」：一排角色并排站着（预先渲染好的抠图），点开一个才下载它的真实模型（每个约 12 MB，gzip 存放，浏览器里解压），
+// 全屏细节里慢慢转一整圈，也可以拖动转身；动作来自 Echuu 的 vrma 动作库，切换时淡入淡出；说话 / 唱歌时嘴跟着动。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-vrm-animation';
 (function () {
   'use strict';
-  const root = document.getElementById('showcase');
-  if (!root) return;
-  const BUST = '?v=18';
+  const root = document.getElementById('showcase'), dlg = document.getElementById('cast-detail');
+  if (!root || !dlg) return;
+  const BUST = '?v=19';
   /** 模型放在哪里：换到 S3 / CDN 时只改这一行 */
   const MODEL_BASE = root.dataset.modelBase || 'assets/models/';
-  const canvas = root.querySelector('.sc-canvas'), stage = root.querySelector('.sc-stage');
-  const poster = root.querySelector('.sc-poster'), ref = root.querySelector('.sc-ref'), sheet = root.querySelector('.sc-sheet');
-  const pct = root.querySelector('.sc-pct'), tabs = [...root.querySelectorAll('.sc-tab')], motions = [...root.querySelectorAll('.sc-motion')];
+  const canvas = dlg.querySelector('.sc-canvas'), stage = dlg.querySelector('.sc-stage'), ref = dlg.querySelector('.sc-ref'), head = dlg.querySelector('.cd-head');
+  const pct = dlg.querySelector('.sc-pct'), tabs = [...root.querySelectorAll('.cast-fig')], motions = [...dlg.querySelectorAll('.sc-motion')];
+  const sfx = (type) => dispatchEvent(new CustomEvent('galatea:sfx', { detail: type }));
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const loader = new GLTFLoader(); loader.register((p) => new VRMLoaderPlugin(p)); loader.register((p) => new VRMAnimationLoaderPlugin(p));
@@ -37,9 +37,11 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
     scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(24, 1, .05, 100); clock = new THREE.Clock();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x9fb4d6, 1.9));
-    const key = new THREE.DirectionalLight(0xffffff, 1.7); key.position.set(-1.5, 2.5, 3); scene.add(key);
-    const rim = new THREE.DirectionalLight(0x9fdcff, 1.2); rim.position.set(2, 1.5, -2.5); scene.add(rim);
+    // 打光：顶上一盏偏暖的主光（和画面里的光锥对上），两侧背后蓝色轮廓光把人从夜色里勾出来
+    scene.add(new THREE.HemisphereLight(0xdfeaff, 0x24345e, 1.15));
+    const key = new THREE.DirectionalLight(0xfff3e6, 1.45); key.position.set(-.6, 3.2, 2.4); scene.add(key);
+    const rim = new THREE.DirectionalLight(0x8fd0ff, 2.4); rim.position.set(2.4, 1.6, -2.2); scene.add(rim);
+    const rim2 = new THREE.DirectionalLight(0x6fa8ff, 1.6); rim2.position.set(-2.4, 1.2, -2); scene.add(rim2);
     new ResizeObserver(resize).observe(stage); resize();
     // 拖动转身
     canvas.addEventListener('pointerdown', (e) => { S.drag = e.clientX; canvas.setPointerCapture(e.pointerId); stage.classList.add('dragging'); });
@@ -56,7 +58,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     if (!S.vrm) return;
     if (!S.box) { S.vrm.scene.updateMatrixWorld(true); S.box = new THREE.Box3().setFromObject(S.vrm.scene, true); }   // 精确包围盒（算上蒙皮），只算一次
     const box = S.box, size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-    const hgt = size.y * 1.12, dist = hgt / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) / Math.min(1, cam.aspect / .62);
+    const hgt = size.y * (innerWidth <= 760 ? 1.18 : 1.3), dist = hgt / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) / Math.min(1, cam.aspect / .62);
     cam.position.set(0, c.y + size.y * .02, dist); cam.lookAt(0, c.y - size.y * .02, 0);
   }
 
@@ -71,15 +73,20 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     const id = S.loadId, anim = await ensureMotion(name); if (id !== S.loadId || !S.vrm) return;
     let a = S.actions[name];
     if (!a) { a = S.actions[name] = S.mixer.clipAction(createVRMAnimationClip(anim, S.vrm)); }
-    a.reset().setEffectiveWeight(1).fadeIn(.45).play();
-    if (S.current && S.current !== a) S.current.fadeOut(.45);
+    if (!S.current) { a.reset().setEffectiveWeight(1).play(); S.mixer.update(0); S.vrm.update(0); }   // 新模型第一个动作直接到位，不从 T-pose 淡进来
+    else { a.reset().setEffectiveWeight(1).fadeIn(.45).play(); if (S.current !== a) S.current.fadeOut(.45); }
     S.current = a;
   }
 
+  const bufs = new Map();   // 下载过的模型留在内存里，来回翻不重下
+  let cur = -1, opener = null;
   async function show(tab) {
-    tabs.forEach((t) => { const on = t === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
-    const d = tab.dataset; S.key = d.model;
-    ref.src = d.ref; ref.alt = d.refAlt || ''; sheet.src = d.sheet; sheet.alt = d.sheetAlt || ''; poster.src = d.poster; poster.alt = d.posterAlt || '';
+    const d = tab.dataset; S.key = d.model; cur = tabs.indexOf(tab);
+    ref.src = d.ref; head.src = d.head;
+    dlg.querySelector('.cd-name').textContent = tab.querySelector('.cast-name').textContent;
+    dlg.querySelector('.cd-say').textContent = tab.querySelector('.cast-say').textContent;
+    dlg.querySelector('.cd-no').textContent = '.' + String(cur + 1).padStart(3, '0');
+    dlg.classList.remove('enter'); void dlg.offsetWidth; dlg.classList.add('enter');
     stage.classList.remove('live', 'failed'); stage.classList.add('loading'); pct.textContent = '0%';
     const id = ++S.loadId;
     // 换角色时立刻撤下旧模型（不然旧模型还在画布上动，新角色的封面在底下，看起来两个叠在一起）
@@ -87,12 +94,14 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     if (S.look) { scene.remove(S.look); S.look = null; }
     if (!started) { started = true; init(); }
     try {
-      const buf = await download(`${MODEL_BASE}${d.model}.vrm.gz${BUST}`, (k) => { if (id === S.loadId) pct.textContent = `${Math.round(k * 100)}%`; });
+      let buf = bufs.get(d.model);
+      if (!buf) { buf = await download(`${MODEL_BASE}${d.model}.vrm.gz${BUST}`, (k) => { if (id === S.loadId) pct.textContent = `${Math.round(k * 100)}%`; }); bufs.set(d.model, buf); }
+      buf = buf.slice(0);
       if (id !== S.loadId) return;
       const gltf = await parse(buf); if (id !== S.loadId) { VRMUtils.deepDispose(gltf.scene); return; }
       const vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); vrm.scene.traverse((o) => { o.frustumCulled = false; });
       if (S.vrm) { scene.remove(S.vrm.scene); VRMUtils.deepDispose(S.vrm.scene); }   // 理论上已撤下，留作保险
-      S.vrm = vrm; S.box = null; S.mixer = new THREE.AnimationMixer(vrm.scene); S.actions = {}; S.current = null; S.yaw = .25; S.vyaw = 0;
+      S.vrm = vrm; S.box = null; S.mixer = new THREE.AnimationMixer(vrm.scene); S.actions = {}; S.current = null; S.yaw = -.5; S.vyaw = 0;
       if (vrm.lookAt) { const t = new THREE.Object3D(); scene.add(t); vrm.lookAt.target = t; S.look = t; }
       scene.add(vrm.scene); frame();
       await play(S.motion);
@@ -104,9 +113,9 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     requestAnimationFrame(tick);
     if (!visible || !S.vrm) { clock.getDelta(); return; }
     const dt = Math.min(clock.getDelta(), 1 / 20), t = clock.elapsedTime;
-    if (S.drag == null) {   // 甩一下有惯性；停下后慢慢回到正面附近轻轻摆
+    if (S.drag == null) {   // 甩一下有惯性；松手后接着慢慢转一整圈
       S.vyaw *= Math.pow(.05, dt); S.yaw += S.vyaw * dt * 60;
-      if (Math.abs(S.vyaw) < .004) { const home = reduced ? 0 : .28 * Math.sin(t * .35); const d = Math.atan2(Math.sin(home - S.yaw), Math.cos(home - S.yaw)); S.yaw += d * Math.min(1, dt * .9); }
+      if (!reduced) S.yaw += dt * .32;
     }
     S.vrm.scene.rotation.y = (S.vrm.meta?.metaVersion === '0' ? Math.PI : 0) + S.yaw;
     S.mixer.update(reduced ? 0 : dt);
@@ -124,14 +133,34 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     renderer.render(scene, cam);
   }
 
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => show(t));
-    t.addEventListener('keydown', (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); show(n); });
+  // 打开 / 关闭全屏细节
+  function open(tab) {
+    opener = tab; dlg.hidden = false; document.documentElement.style.overflow = 'hidden'; visible = true;
+    sfx('open'); show(tab); requestAnimationFrame(() => { if (renderer) resize(); });
+    dlg.querySelector('.cd-close').focus({ preventScroll: true });
+  }
+  function close() {
+    if (dlg.hidden) return;
+    sfx('close'); dlg.hidden = true; visible = false; document.documentElement.style.overflow = ''; S.loadId++;
+    if (S.vrm) { scene.remove(S.vrm.scene); VRMUtils.deepDispose(S.vrm.scene); S.vrm = null; S.mixer = null; S.actions = {}; S.current = null; }
+    if (opener) opener.focus({ preventScroll: true });
+  }
+  const step = (k) => { sfx('step'); show(tabs[(cur + k + tabs.length) % tabs.length]); };
+  tabs.forEach((t) => {
+    t.addEventListener('click', () => open(t));
+    t.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sfx('hover'); });
   });
-  motions.forEach((b) => b.addEventListener('click', () => play(b.dataset.motion)));
-  // 滚到这一节附近才开始下载第一个模型
-  new IntersectionObserver((es) => {
-    visible = es[0].isIntersecting;
-    if (visible && !started) show(tabs[0]);
-  }, { rootMargin: '300px 0px' }).observe(root);
+  dlg.querySelector('.cd-close').addEventListener('click', close);
+  dlg.querySelector('.cd-prev').addEventListener('click', () => step(-1));
+  dlg.querySelector('.cd-next').addEventListener('click', () => step(1));
+  dlg.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowRight' && !e.target.closest('.sc-motions')) step(1);
+    else if (e.key === 'ArrowLeft' && !e.target.closest('.sc-motions')) step(-1);
+    else if (e.key === 'Tab') {   // 焦点留在细节里
+      const f = [...dlg.querySelectorAll('button')]; const i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+  motions.forEach((b) => b.addEventListener('click', () => { sfx('step'); play(b.dataset.motion); }));
 })();
