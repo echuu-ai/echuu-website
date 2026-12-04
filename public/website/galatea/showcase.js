@@ -2,6 +2,10 @@
 // 全屏细节里慢慢转一整圈，也可以拖动转身；动作来自 Echuu 的 vrma 动作库，切换时淡入淡出；说话 / 唱歌时嘴跟着动。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-vrm-animation';
 (function () {
@@ -28,7 +32,8 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     return new Response(stream).arrayBuffer();
   }
 
-  let renderer, scene, cam, clock, started = false, visible = false;
+  let renderer, scene, cam, clock, started = false, visible = false, composer = null, bloom = null, useBloom = false;
+  const FX = {};   // 背景、浮光、地面光圈
   const S = { vrm: null, mixer: null, actions: {}, current: null, motion: 'idle', yaw: 0, vyaw: 0, drag: null, key: null, loadId: 0, mouth: 0, blinkAt: 2 };
   const motionClips = {};   // 动作只下载一次
   const MOTIONS = ['idle', 'wave', 'talk', 'sing', 'dance'];
@@ -37,11 +42,18 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
     scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(24, 1, .05, 100); clock = new THREE.Clock();
-    // 打光：顶上一盏偏暖的主光（和画面里的光锥对上），两侧背后蓝色轮廓光把人从夜色里勾出来
-    scene.add(new THREE.HemisphereLight(0xdfeaff, 0x24345e, 1.15));
-    const key = new THREE.DirectionalLight(0xfff3e6, 1.45); key.position.set(-.6, 3.2, 2.4); scene.add(key);
-    const rim = new THREE.DirectionalLight(0x8fd0ff, 2.4); rim.position.set(2.4, 1.6, -2.2); scene.add(rim);
-    const rim2 = new THREE.DirectionalLight(0x6fa8ff, 1.6); rim2.position.set(-2.4, 1.2, -2); scene.add(rim2);
+    // 打光：顶上一盏偏暖的主光（和画面里的光锥对上），正面一点冷的补光，两侧背后很亮的蓝色轮廓光把人从夜色里勾出来
+    scene.add(new THREE.HemisphereLight(0xd6e6ff, 0x1a2858, .95));
+    const key = new THREE.DirectionalLight(0xfff0dc, 1.5); key.position.set(-.5, 3.4, 2.2); scene.add(key);
+    const fill = new THREE.DirectionalLight(0x9cc4ff, .35); fill.position.set(.8, .4, 3); scene.add(fill);
+    const rim = new THREE.DirectionalLight(0x8fd0ff, 3.2); rim.position.set(2.4, 1.8, -2.2); scene.add(rim);
+    const rim2 = new THREE.DirectionalLight(0x6fa8ff, 2.2); rim2.position.set(-2.4, 1.4, -2); scene.add(rim2);
+    buildFX();
+    // 泛光：画布自己画和页面一样的夜色底，才能让光晕真的晕开（透明画布上光晕会被裁掉）
+    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
+    composer.addPass(new RenderPass(scene, cam));
+    bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .6, .55, 2.2); composer.addPass(bloom);
+    composer.addPass(new OutputPass());
     new ResizeObserver(resize).observe(stage); resize();
     // 拖动转身
     canvas.addEventListener('pointerdown', (e) => { S.drag = e.clientX; canvas.setPointerCapture(e.pointerId); stage.classList.add('dragging'); });
@@ -53,10 +65,76 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
   function resize() {
     if (!renderer) return;
     const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); frame();
+    // 手机上 3D 层下面还压着侧脸背景，所以手机不画底、不做泛光（浮光和光圈照样有）
+    useBloom = innerWidth > 760; FX.bg.visible = useBloom; renderer.setClearColor(0x000000, 0);
+    if (useBloom) {
+      const pr = Math.min(window.devicePixelRatio || 1, 1.5); composer.setPixelRatio(pr); composer.setSize(w, h);
+      const r = stage.getBoundingClientRect(); FX.bg.material.uniforms.uOff.value.set(r.left, r.top); FX.bg.material.uniforms.uRes.value.set(w, h); FX.bg.material.uniforms.uView.value.set(innerWidth, innerHeight);
+    }
+    FX.motes.material.uniforms.uPx.value = Math.min(window.devicePixelRatio || 1, 2) * (h / 900);
+  }
+  // 特效：① 和页面同一张径向渐变的夜色底 ② 绕着角色慢慢往上飘的光点 ③ 脚下一圈会展开的光环
+  function buildFX() {
+    const lin = (h) => new THREE.Color(h);   // Color 默认把十六进制当 sRGB 转成线性
+    FX.bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      uniforms: { uOff: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2(1, 1) }, uView: { value: new THREE.Vector2(1, 1) },
+        c0: { value: lin(0x10256e) }, c1: { value: lin(0x060c26) }, c2: { value: lin(0x020309) } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, .9999, 1.); }',
+      // 和 .cast-detail 的 radial-gradient(90% 70% at 72% 60%, #10256e 0, #060c26 55%, #020309 100%) 一致（按 sRGB 插值再转线性）
+      fragmentShader: `uniform vec2 uOff, uRes, uView; uniform vec3 c0, c1, c2; varying vec2 vUv;
+        vec3 toS(vec3 c){ return pow(c, vec3(1./2.2)); } vec3 toL(vec3 c){ return pow(c, vec3(2.2)); }
+        void main(){ vec2 px = uOff + vec2(vUv.x, 1. - vUv.y) * uRes; float d = length((px - uView * vec2(.72, .6)) / (uView * vec2(.9, .7)));
+          vec3 a = toS(c0), b = toS(c1), e = toS(c2); vec3 s = d < .55 ? mix(a, b, d / .55) : mix(b, e, clamp((d - .55) / .45, 0., 1.));
+          s += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;
+          gl_FragColor = vec4(toL(s), 1.); }`,
+      depthTest: false, depthWrite: false }));
+    FX.bg.frustumCulled = false; FX.bg.renderOrder = -10; scene.add(FX.bg);
+    const N = 240, seed = new Float32Array(N * 4); for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
+    FX.motes = new THREE.Points(g, new THREE.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uH: { value: 1.6 }, uR: { value: .6 }, uY0: { value: 0 }, uPx: { value: 1 }, uBurst: { value: 0 }, uOn: { value: 0 } },
+      vertexShader: `attribute vec4 aSeed; uniform float uT, uH, uR, uY0, uPx, uBurst; varying float vA;
+        void main(){ float sp = .05 + .09 * aSeed.y + uBurst * .5; float y = fract(aSeed.w + uT * sp / uH);
+          float a = aSeed.x * 6.2832 + uT * (.08 + .12 * aSeed.z) * (aSeed.y > .5 ? 1. : -1.); float r = uR * (.45 + .55 * sqrt(aSeed.z));
+          vec3 p = vec3(cos(a) * r, uY0 + y * uH * 1.15, sin(a) * r); vec4 mv = modelViewMatrix * vec4(p, 1.);
+          vA = smoothstep(0., .12, y) * (1. - smoothstep(.7, 1., y)) * (.55 + .45 * sin(uT * (2. + 3. * aSeed.y) + aSeed.x * 40.));
+          gl_PointSize = uPx * (3. + 8. * aSeed.y * aSeed.y * aSeed.y) * (1. + uBurst) * (2.2 / -mv.z); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform float uOn, uBurst; varying float vA; void main(){ float d = length(gl_PointCoord - .5); float k = smoothstep(.5, 0., d); k *= k;
+          vec3 c = vec3(.65, .85, 1.) * (4.5 + 4. * uBurst) * k * vA * uOn; gl_FragColor = vec4(c, clamp(c.b, 0., 1.)); }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    FX.motes.frustumCulled = false; scene.add(FX.motes);
+    FX.ring = new THREE.Group();
+    const ringMat = (inner, outer, rgb, op) => { const m = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 128), new THREE.MeshBasicMaterial({ transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      m.material.color.setRGB(...rgb); m.rotation.x = -Math.PI / 2; return m; };
+    FX.ring.add(ringMat(.96, 1, [1.3, 2.4, 5.5], .9), ringMat(.7, .71, [.8, 1.4, 3.2], .5), ringMat(1.12, 1.125, [.8, 1.4, 3.2], .35));
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(1.15, 64), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'varying vec2 vUv; void main(){ float d = length(vUv - .5) * 2.; vec3 c = vec3(.25, .5, 1.) * .55 * pow(1. - clamp(d, 0., 1.), 2.); gl_FragColor = vec4(c, c.b); }' }));
+    glow.rotation.x = -Math.PI / 2; FX.ring.add(glow); FX.ring.visible = false; scene.add(FX.ring);
+    // 人身后一团柔和的蓝光，像站在光里
+    FX.halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uOn: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'uniform float uOn; varying vec2 vUv; void main(){ vec2 q = (vUv - .5) * vec2(2.2, 1.); float d = length(q) * 2.; float k = exp(-d * d * 2.6) * smoothstep(1., .55, length((vUv - .5) * 2.)); vec3 c = vec3(.2, .42, 1.) * k * .9 * uOn; gl_FragColor = vec4(c, c.b); }' }));
+    FX.halo.visible = false; FX.halo.renderOrder = -5; scene.add(FX.halo);
+    FX.born = -1;
+  }
+  // 卡通材质加一圈蓝色轮廓光（不跟灯走，转到哪边都在），像人身上自带一层光
+  function aura(vrm) {
+    vrm.scene.traverse((o) => { if (!o.material) return; for (const m of [].concat(o.material)) {
+      if (!m.isMToonMaterial) continue;
+      m.parametricRimColorFactor.setRGB(.16, .32, .75); m.parametricRimFresnelPowerFactor = 5; m.parametricRimLiftFactor = 0; m.rimLightingMixFactor = .3;
+    } });
+  }
+  function placeFX() {
+    const size = S.box.getSize(new THREE.Vector3()), r = Math.max(.2, Math.min(Math.max(size.x, size.z) * .42, size.y * .24));
+    FX.ring.position.set(0, S.box.min.y + .004, 0); FX.ring.userData.r = r; FX.ring.scale.setScalar(.01); FX.ring.visible = true;
+    const u = FX.motes.material.uniforms; u.uH.value = size.y; u.uR.value = r * 1.25; u.uY0.value = S.box.min.y;
+    FX.halo.scale.set(size.y * 1.4, size.y * 1.4, 1); FX.halo.position.set(0, S.box.min.y + size.y * .55, -Math.max(.3, size.z)); FX.halo.visible = true;
+    FX.born = clock.elapsedTime;
   }
   function frame() {   // 全身取景，脚下留一点地面
     if (!S.vrm) return;
-    if (!S.box) { S.vrm.scene.updateMatrixWorld(true); S.box = new THREE.Box3().setFromObject(S.vrm.scene, true); }   // 精确包围盒（算上蒙皮），只算一次
+    if (!S.box) { S.vrm.scene.updateMatrixWorld(true); S.box = new THREE.Box3().setFromObject(S.vrm.scene, true); placeFX(); }   // 精确包围盒（算上蒙皮），只算一次
     const box = S.box, size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     const hgt = size.y * (innerWidth <= 760 ? 1.18 : 1.3), dist = hgt / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) / Math.min(1, cam.aspect / .62);
     cam.position.set(0, c.y + size.y * .02, dist); cam.lookAt(0, c.y - size.y * .02, 0);
@@ -99,7 +177,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       buf = buf.slice(0);
       if (id !== S.loadId) return;
       const gltf = await parse(buf); if (id !== S.loadId) { VRMUtils.deepDispose(gltf.scene); return; }
-      const vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); vrm.scene.traverse((o) => { o.frustumCulled = false; });
+      const vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); vrm.scene.traverse((o) => { o.frustumCulled = false; }); aura(vrm);
       if (S.vrm) { scene.remove(S.vrm.scene); VRMUtils.deepDispose(S.vrm.scene); }   // 理论上已撤下，留作保险
       S.vrm = vrm; S.box = null; S.mixer = new THREE.AnimationMixer(vrm.scene); S.actions = {}; S.current = null; S.yaw = -.5; S.vyaw = 0;
       if (vrm.lookAt) { const t = new THREE.Object3D(); scene.add(t); vrm.lookAt.target = t; S.look = t; }
@@ -130,7 +208,11 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     }
     if (S.look) S.look.position.copy(cam.position);
     S.vrm.update(dt);
-    renderer.render(scene, cam);
+    // 出场：光环从脚下展开，光点先往上一冲再慢下来
+    const u = FX.motes.material.uniforms, age = FX.born < 0 ? 0 : t - FX.born, ease = 1 - Math.pow(1 - Math.min(1, age / 1.2), 3);
+    u.uT.value = reduced ? 20 : t; u.uOn.value = Math.min(1, age / .6); FX.halo.material.uniforms.uOn.value = Math.min(1, age / 1.2) * (.85 + .15 * Math.sin(t * 1.3)); u.uBurst.value = reduced ? 0 : Math.max(0, 1 - age / 1.6);
+    if (FX.ring.visible) { FX.ring.scale.setScalar(FX.ring.userData.r * (reduced ? 1 : ease)); FX.ring.children[0].material.opacity = .65 + .25 * Math.sin(t * 2.2); FX.ring.rotation.y = t * .2; }
+    if (useBloom) composer.render(dt); else renderer.render(scene, cam);
   }
 
   // 打开 / 关闭全屏细节
