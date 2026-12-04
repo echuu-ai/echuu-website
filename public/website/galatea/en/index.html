@@ -298,11 +298,11 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .col h2 { background: linear-gradient(100deg, var(--ink) 0 40%, #ffffff 46%, #cfeeff 50%, #ffffff 54%, var(--ink) 60% 100%) no-repeat; background-size: 300% 100%; background-position: var(--sx, 100%) 0;
   -webkit-background-clip: text; background-clip: text; color: transparent; transition: background-position .9s cubic-bezier(.2,.7,.2,1); }
 .col h2.sweep { animation: h2sweep 2s cubic-bezier(.3,.6,.2,1) .15s both; }
-/* 标题前的手绘符文：纹身风 flash，AI 画稿描成矢量；mask 着色，带一点微光 */
+/* 标题前的手绘符文：墨水 + 复印感的纹身 flash，AI 画稿描成矢量，保留毛边；mask 着色，像盖上去的章 */
 .col h2 .glyph { display: inline-block; width: 1.6em; height: 1.6em; margin: 0 .28em 0 -.1em; vertical-align: middle; position: relative; top: -.06em;
-  background: var(--halo); -webkit-mask: var(--g) center / contain no-repeat; mask: var(--g) center / contain no-repeat; filter: drop-shadow(0 0 5px rgba(191, 233, 255, .4)); }
-.col h2.sweep .glyph { animation: glyphin 1.5s cubic-bezier(.2,.7,.2,1) both; }
-@keyframes glyphin { from { opacity: 0; transform: scale(.8) rotate(-10deg); } to { opacity: 1; transform: none; } }
+  background: var(--halo); -webkit-mask: var(--g) center / contain no-repeat; mask: var(--g) center / contain no-repeat; filter: drop-shadow(0 0 3px rgba(191, 233, 255, .28)); }
+.col h2.sweep .glyph { animation: glyphin .5s cubic-bezier(.3,.9,.3,1) both; }
+@keyframes glyphin { from { opacity: 0; transform: scale(1.3) rotate(-4deg); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
 @media (max-width: 760px) { .col h2 .glyph { width: 1.85em; height: 1.85em; margin-right: .22em; } }
 @keyframes h2sweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 /* 滚动进入：一段一段浮上来，只发生一次 */
@@ -417,7 +417,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
       <img src="assets/gen/look-back-2.jpg" data-depth="assets/depth/look-back-2-depth.png" alt="Two broken plaster busts blur in front of the lens; through the gap between them she turns and looks back, a band of light across her eye" loading="lazy">
     </figure>
 
-    <h2 id="flow"><span class="k">(2)</span><i class="glyph" style="--g:url(assets/glyph/star.svg)" aria-hidden="true"></i>Four steps</h2>
+    <h2 id="flow"><span class="k">(2)</span><i class="glyph" style="--g:url(assets/glyph/star.svg?v=2)" aria-hidden="true"></i>Four steps</h2>
     <p>There are four steps, the same ones you saw at the top. Only step 3 takes a while; you can leave the page and your progress is saved automatically.</p>
     <div class="table-wrap">
       <table>
@@ -431,7 +431,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
       </table>
     </div>
 
-    <h2 id="cases"><span class="k">(3)</span><i class="glyph" style="--g:url(assets/glyph/wings.svg)" aria-hidden="true"></i>See them move</h2>
+    <h2 id="cases"><span class="k">(3)</span><i class="glyph" style="--g:url(assets/glyph/wings.svg?v=2)" aria-hidden="true"></i>See them move</h2>
     <p>Thirteen characters made during the beta, each in a different style. Hover over one to hear what they have to say; open one to turn them all the way round, next to the reference image they were made from.</p>
     <section class="cast" id="showcase" aria-label="See them move" data-model-base="assets/models/">
       <div class="cast-row">
@@ -496,7 +496,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
       <figcaption>The launch image shows two sides of one character: on the left, how they look once drawn; on the right, the light they were before they had a shape.</figcaption>
     </figure>
 
-    <h2 id="shard"><span class="k">(4)</span><i class="glyph" style="--g:url(assets/glyph/shard.svg)" aria-hidden="true"></i>Star Shards</h2>
+    <h2 id="shard"><span class="k">(4)</span><i class="glyph" style="--g:url(assets/glyph/shard.svg?v=2)" aria-hidden="true"></i>Star Shards</h2>
     <p>The star between the two hands at the top is called a Star Shard. Both the name and the look of Galatea come from 《电子脉络》 by yeule. We quote it here in the Chinese we work from:</p>
 
     <blockquote class="quote" lang="zh-CN">
@@ -510,7 +510,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
       <img src="assets/gen/shadow-2.jpg" data-depth="assets/depth/shadow-2-depth.png" alt="She stands before a wall that carries the huge shadow of a bust, its profile facing hers" loading="lazy">
     </figure>
 
-    <h2 id="faq"><span class="k">(5)</span><i class="glyph" style="--g:url(assets/glyph/question.svg)" aria-hidden="true"></i>Questions</h2>
+    <h2 id="faq"><span class="k">(5)</span><i class="glyph" style="--g:url(assets/glyph/question.svg?v=2)" aria-hidden="true"></i>Questions</h2>
     <dl class="faq">
       <dt>How long does it take?</dt>
       <dd>The character sheet is quick. Modelling, rigging and expressions after you confirm take longer, usually tens of minutes. The page shows an estimate of the time left, and you can leave and come back.</dd>
@@ -526,7 +526,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
       <dd>Characters are saved to your account. You can go live with them in Echuu, or download the VRM file and use it in any software that supports VRM.</dd>
     </dl>
 
-    <h2 id="start"><span class="k">(6)</span><i class="glyph" style="--g:url(assets/glyph/heart.svg)" aria-hidden="true"></i>Getting started</h2>
+    <h2 id="start"><span class="k">(6)</span><i class="glyph" style="--g:url(assets/glyph/heart.svg?v=2)" aria-hidden="true"></i>Getting started</h2>
     <p>Galatea is in beta inside Echuu and opening in waves. Sign in to Echuu and choose “Create Streamer” on the home screen. You can also bring friends in with an invite link.</p>
     <a class="cta" href="https://www.echuu.live/galatea">Open Galatea</a>
 

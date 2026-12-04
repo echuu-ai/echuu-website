@@ -298,11 +298,11 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .col h2 { background: linear-gradient(100deg, var(--ink) 0 40%, #ffffff 46%, #cfeeff 50%, #ffffff 54%, var(--ink) 60% 100%) no-repeat; background-size: 300% 100%; background-position: var(--sx, 100%) 0;
   -webkit-background-clip: text; background-clip: text; color: transparent; transition: background-position .9s cubic-bezier(.2,.7,.2,1); }
 .col h2.sweep { animation: h2sweep 2s cubic-bezier(.3,.6,.2,1) .15s both; }
-/* 标题前的手绘符文：纹身风 flash，AI 画稿描成矢量；mask 着色，带一点微光 */
+/* 标题前的手绘符文：墨水 + 复印感的纹身 flash，AI 画稿描成矢量，保留毛边；mask 着色，像盖上去的章 */
 .col h2 .glyph { display: inline-block; width: 1.6em; height: 1.6em; margin: 0 .28em 0 -.1em; vertical-align: middle; position: relative; top: -.06em;
-  background: var(--halo); -webkit-mask: var(--g) center / contain no-repeat; mask: var(--g) center / contain no-repeat; filter: drop-shadow(0 0 5px rgba(191, 233, 255, .4)); }
-.col h2.sweep .glyph { animation: glyphin 1.5s cubic-bezier(.2,.7,.2,1) both; }
-@keyframes glyphin { from { opacity: 0; transform: scale(.8) rotate(-10deg); } to { opacity: 1; transform: none; } }
+  background: var(--halo); -webkit-mask: var(--g) center / contain no-repeat; mask: var(--g) center / contain no-repeat; filter: drop-shadow(0 0 3px rgba(191, 233, 255, .28)); }
+.col h2.sweep .glyph { animation: glyphin .5s cubic-bezier(.3,.9,.3,1) both; }
+@keyframes glyphin { from { opacity: 0; transform: scale(1.3) rotate(-4deg); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
 @media (max-width: 760px) { .col h2 .glyph { width: 1.85em; height: 1.85em; margin-right: .22em; } }
 @keyframes h2sweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 /* 滚动进入：一段一段浮上来，只发生一次 */
@@ -419,7 +419,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
       <img src="assets/gen/look-back-2.jpg" data-depth="assets/depth/look-back-2-depth.png" alt="렌즈 앞에 흐릿한 부서진 석고상 두 개. 그 틈 사이로 그녀가 몸을 돌려 돌아보고, 한 줄기 빛이 눈 위에 걸린다" loading="lazy">
     </figure>
 
-    <h2 id="flow"><span class="k">(2)</span><i class="glyph" style="--g:url(assets/glyph/star.svg)" aria-hidden="true"></i>네 단계</h2>
+    <h2 id="flow"><span class="k">(2)</span><i class="glyph" style="--g:url(assets/glyph/star.svg?v=2)" aria-hidden="true"></i>네 단계</h2>
     <p>처음에 본 것처럼 모두 네 단계입니다. 기다려야 하는 건 3단계뿐이고, 페이지를 떠나도 진행 상황은 자동으로 저장됩니다.</p>
     <div class="table-wrap">
       <table>
@@ -433,7 +433,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
       </table>
     </div>
 
-    <h2 id="cases"><span class="k">(3)</span><i class="glyph" style="--g:url(assets/glyph/wings.svg)" aria-hidden="true"></i>움직이는 그 아이</h2>
+    <h2 id="cases"><span class="k">(3)</span><i class="glyph" style="--g:url(assets/glyph/wings.svg?v=2)" aria-hidden="true"></i>움직이는 그 아이</h2>
     <p>베타에서 만들어진 캐릭터 열세 명, 그림체는 모두 다릅니다. 마우스를 올리면 한마디 하고, 열면 360도로 돌려 볼 수 있습니다. 옆에는 그 아이를 만들 때 쓴 참고 이미지가 있습니다.</p>
     <section class="cast" id="showcase" aria-label="움직이는 그 아이" data-model-base="assets/models/">
       <div class="cast-row">
@@ -498,7 +498,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
       <figcaption>공개 이미지는 한 캐릭터의 두 얼굴입니다. 왼쪽은 그려진 뒤의 모습, 오른쪽은 아직 형태가 없던 때의 빛입니다.</figcaption>
     </figure>
 
-    <h2 id="shard"><span class="k">(4)</span><i class="glyph" style="--g:url(assets/glyph/shard.svg)" aria-hidden="true"></i>별 조각</h2>
+    <h2 id="shard"><span class="k">(4)</span><i class="glyph" style="--g:url(assets/glyph/shard.svg?v=2)" aria-hidden="true"></i>별 조각</h2>
     <p>처음에 두 손 사이에 떠 있던 별을 ‘별 조각’이라고 부릅니다. 이 이름도, Galatea 전체의 분위기도 yeule의 《电子脉络》에서 왔습니다. 여기서는 우리가 아끼는 중국어 번역 그대로 인용합니다.</p>
 
     <blockquote class="quote" lang="zh-CN">
@@ -512,7 +512,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
       <img src="assets/gen/shadow-2.jpg" data-depth="assets/depth/shadow-2-depth.png" alt="벽 앞에 선 그녀. 벽에는 흉상의 거대한 그림자가 드리워 있고, 그 옆얼굴이 그녀와 마주한다" loading="lazy">
     </figure>
 
-    <h2 id="faq"><span class="k">(5)</span><i class="glyph" style="--g:url(assets/glyph/question.svg)" aria-hidden="true"></i>자주 묻는 질문</h2>
+    <h2 id="faq"><span class="k">(5)</span><i class="glyph" style="--g:url(assets/glyph/question.svg?v=2)" aria-hidden="true"></i>자주 묻는 질문</h2>
     <dl class="faq">
       <dt>얼마나 걸리나요?</dt>
       <dd>설정화는 비교적 빠릅니다. 확인 후 모델링, 뼈대 설정, 표정 작업은 더 오래 걸려 보통 수십 분입니다. 남은 시간 예상이 표시되니 잠시 떠났다가 돌아와도 됩니다.</dd>
@@ -528,7 +528,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
       <dd>캐릭터는 당신의 계정에 저장됩니다. Echuu에서 바로 방송하거나, VRM 파일을 내려받아 VRM을 지원하는 소프트웨어에서 쓸 수 있습니다.</dd>
     </dl>
 
-    <h2 id="start"><span class="k">(6)</span><i class="glyph" style="--g:url(assets/glyph/heart.svg)" aria-hidden="true"></i>시작하기</h2>
+    <h2 id="start"><span class="k">(6)</span><i class="glyph" style="--g:url(assets/glyph/heart.svg?v=2)" aria-hidden="true"></i>시작하기</h2>
     <p>Galatea는 Echuu 베타에서 순차적으로 열리고 있습니다. Echuu에 로그인한 뒤 홈에서 ‘스트리머 만들기’를 선택하세요. 초대 링크로 친구를 데려올 수도 있습니다.</p>
     <a class="cta" href="https://www.echuu.live/galatea">Galatea 열기</a>
 
