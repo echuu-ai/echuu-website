@@ -149,6 +149,7 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 /* 细节：左边大特写，中间一行字，右边可以转的 3D；打光、颗粒、进场的一道闪 */
 .cast-detail { position: relative; height: clamp(560px, 80vh, 820px); overflow: hidden; -webkit-mask: linear-gradient(180deg, transparent, #000 6%, #000 97%, transparent); mask: linear-gradient(180deg, transparent, #000 6%, #000 97%, transparent); color: #eaf3ff; background: radial-gradient(90% 70% at 72% 60%, #10256e 0%, #060c26 55%, #020309 100%); }
 .cast-detail[hidden] { display: none; }
+.cast-detail .cd-head { transition: opacity .6s ease; } .cast-detail.is-live .cd-head { opacity: 0 !important; }
 .cd-light { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(40% 55% at 22% 40%, rgba(120,190,255,.18), transparent 70%), linear-gradient(105deg, transparent 40%, rgba(160,210,255,.07) 48%, transparent 56%); mix-blend-mode: screen; animation: cdleak 9s ease-in-out infinite alternate; }
 @keyframes cdleak { from { transform: translateX(-4%); } to { transform: translateX(6%); } }
 .cd-head { position: absolute; left: -2vw; bottom: 0; height: 100%; width: 58vw; object-fit: cover; object-position: 50% 30%; filter: saturate(.85) contrast(1.06) brightness(.95);
@@ -198,17 +199,20 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
 .cast-detail .sc-load, .cast-detail .sc-tip, .cast-detail .sc-fail { color: #cfe6ff; }
 @media (min-width: 761px) { .cast-detail .sc-tip { bottom: calc(max(24px, 4vh) + 58px); } }   /* 让开下面那排动作按钮 */
 @media (max-width: 760px) {
+  /* 手机：上面一截是特写轮播，名字和台词压在它底部；下面是可以转的全身，最下面是左右翻和动作按钮。面板比一屏略高，往下滑看全身 */
+  .cast-detail { height: clamp(760px, 116svh, 1000px); }
   .cd-stage canvas { -webkit-mask: none; mask: none; }
-  .cd-stage { -webkit-mask: linear-gradient(180deg, transparent, #000 7%, #000 93%, transparent); mask: linear-gradient(180deg, transparent, #000 7%, #000 93%, transparent); }
-  /* 手机上侧脸退成背景里的一层淡影，人站在前面 */
-  .cd-head { --ho: .28; --hf: blur(2px) saturate(.6) brightness(.8); opacity: var(--ho); filter: var(--hf); width: 100vw; height: 62vh; left: 0; top: 0; bottom: auto; -webkit-mask: linear-gradient(0deg, transparent 0, #000 40%); mask: linear-gradient(0deg, transparent 0, #000 40%); object-position: 50% 25%; }
-  .cd-stage { width: 100vw; top: 64px; bottom: 210px; }
+  .cd-stage { left: 0; width: 100%; top: 0; bottom: 0; }
+  .cd-cone { top: 43%; }
+  .cd-head { --ho: .5; --hf: saturate(.8) brightness(.85); opacity: var(--ho); filter: var(--hf); width: 100%; height: 43%; left: 0; top: 0; bottom: auto; -webkit-mask: linear-gradient(0deg, transparent 0, #000 30%); mask: linear-gradient(0deg, transparent 0, #000 30%); object-position: 50% 25%; }
   .cd-mark { top: 32px; left: 20px; transform: none; font-size: 11px; }
-  .cd-info { top: auto; bottom: 150px; left: 20px; right: 20px; max-width: none; z-index: 3; } .cd-say { font-size: 14px; }
-  .cd-ref { left: 14px; right: auto; top: 64px; bottom: auto; width: 88px; }
+  .cd-info { top: auto; bottom: calc(57% + 30px); left: 20px; right: 20px; max-width: none; z-index: 3; } .cd-say { font-size: 14px; }
+  .cd-ref { left: auto; right: 14px; top: 72px; bottom: auto; width: 88px; }
+  .cast-detail .sc-tip { bottom: 140px; }
   .cast-detail .sc-motions { left: 12px; right: 12px; bottom: 20px; max-width: none; justify-content: center; flex-wrap: nowrap; gap: 6px; }
   .cast-detail .sc-motion { padding: 10px 10px; font-size: 13px; }
   .cd-prev, .cd-next { top: auto; bottom: 86px; } .cd-prev { left: auto; right: 72px; transform: none; } .cd-next { left: auto; right: 20px; transform: none; }
+}
 }
 @media (prefers-reduced-motion: reduce) { .cast-sil, .cd-light, .cd-grain, .cd-head { animation: none !important; } .cast-detail.enter .cd-flash { animation: none; } }
 .notes { display: grid; gap: 22px; }
@@ -582,7 +586,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
 } }
 </script>
 <script type="module" src="galatea-vrm.js?v=21"></script>
-<script type="module" src="showcase.js?v=22"></script>
+<script type="module" src="showcase.js?v=23"></script>
 <script src="analytics.js?v=2" defer></script>
 <script>
 (() => {

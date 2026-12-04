@@ -82,13 +82,15 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
   ];
   function makeDual() {
     const opt = { type: THREE.HalfFloatType }, rtL = new THREE.WebGLRenderTarget(1, 1, opt), rtR = new THREE.WebGLRenderTarget(1, 1, opt);
-    const quad = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tL: { value: rtL.texture }, tR: { value: rtR.texture }, uFlash: { value: 0 } },
+    const quad = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tL: { value: rtL.texture }, tR: { value: rtR.texture }, uFlash: { value: 0 }, uVert: { value: 0 }, uSeam: { value: new THREE.Vector2(.47, .6) } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform sampler2D tL, tR; uniform float uFlash; varying vec2 vUv;
-        void main(){ vec4 l = texture2D(tL, vUv), r = texture2D(tR, vUv);
-          l.rgb *= .8 * mix(.5, 1., smoothstep(0., .55, length((vUv - vec2(0., 1.)) * vec2(1.5, 1.))));   // 特写稍压一点曝光；左上角压暗，名字和台词读得清
-          l.rgb = l.rgb * (1. + uFlash * 1.5) + uFlash * vec3(.2, .28, .42) * smoothstep(.62, .2, vUv.x);
-          gl_FragColor = mix(l, r, smoothstep(.47, .6, vUv.x)); }` }));
+      // 电脑：特写在左、全身在右（uVert=0，按 x 分）；手机：特写在上、全身在下（uVert=1，按 y 分）
+      fragmentShader: `uniform sampler2D tL, tR; uniform float uFlash, uVert; uniform vec2 uSeam; varying vec2 vUv;
+        void main(){ vec4 l = texture2D(tL, vUv), r = texture2D(tR, vUv); float co = mix(vUv.x, 1. - vUv.y, uVert);
+          // 特写稍压一点曝光；电脑上左上角压暗（名字和台词在那），手机上特写底部压暗（名字和台词压在那一条上）
+          l.rgb *= .8 * mix(mix(.5, 1., smoothstep(0., .55, length((vUv - vec2(0., 1.)) * vec2(1.5, 1.)))), 1. - .55 * smoothstep(uSeam.x - .17, uSeam.x + .02, co), uVert);
+          l.rgb = l.rgb * (1. + uFlash * 1.5) + uFlash * vec3(.2, .28, .42) * smoothstep(uSeam.y, uSeam.x * .4, co);
+          gl_FragColor = mix(l, r, smoothstep(uSeam.x, uSeam.y, co)); }` }));
     const p = new Pass();
     p.setSize = (w, h) => { rtL.setSize(w, h); rtR.setSize(w, h); };
     p.render = (r, write) => {
@@ -117,11 +119,15 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     if (!renderer) return;
     const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false);
     // 电脑上画布铺满整块：全身那台机位只占右边 46%（和原来一样取景），特写那台占左边 56%
-    if (innerWidth > 760) { cam.aspect = w * .46 / h; cam.setViewOffset(w * .46, h, -w * .54, 0, w, h); cam2.aspect = w * .56 / h; cam2.setViewOffset(w * .56, h, 0, 0, w, h); }
-    else { cam.aspect = w / h; cam.clearViewOffset(); }
+    // 手机上下叠：上面 43% 是特写，下面到按钮区之前是全身
+    const U2 = dual.quad.material.uniforms;
+    if (innerWidth > 760) { cam.aspect = w * .46 / h; cam.setViewOffset(w * .46, h, -w * .54, 0, w, h); cam2.aspect = w * .56 / h; cam2.setViewOffset(w * .56, h, 0, 0, w, h); U2.uVert.value = 0; U2.uSeam.value.set(.47, .6); }
+    else { const top = h * .43, bh = Math.max(200, h - 140 - top);
+      cam.aspect = w / bh; cam.setViewOffset(w, bh, 0, -top, w, h); cam2.aspect = w / (top * 1.1); cam2.setViewOffset(w, top * 1.1, 0, 0, w, h);
+      U2.uVert.value = 1; U2.uSeam.value.set((top - 50) / h, (top + 24) / h); }
     cam.updateProjectionMatrix(); frame();
-    // 手机上 3D 层下面还压着侧脸背景，所以手机不画底、不做泛光（浮光和光圈照样有）
-    useBloom = innerWidth > 760; FX.bg.visible = useBloom; renderer.setClearColor(0x000000, 0);
+    // 两种尺寸都画底、做泛光（手机上原来那层侧脸背景由特写代替）
+    useBloom = true; FX.bg.visible = true; renderer.setClearColor(0x000000, 0);
     if (useBloom) {
       const pr = Math.min(window.devicePixelRatio || 1, 1.5); composer.setPixelRatio(pr); composer.setSize(w, h);
       const r = stage.getBoundingClientRect(); FX.bg.material.uniforms.uOff.value.set(r.left, r.top); FX.bg.material.uniforms.uRes.value.set(w, h); FX.bg.material.uniforms.uView.value.set(innerWidth, innerHeight);
@@ -235,7 +241,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     dlg.querySelector('.cd-say').textContent = tab.querySelector('.cast-say').textContent;
     dlg.querySelector('.cd-no').textContent = '.' + String(cur + 1).padStart(3, '0');
     dlg.classList.remove('enter'); void dlg.offsetWidth; dlg.classList.add('enter');
-    stage.classList.remove('live', 'failed'); stage.classList.add('loading'); pct.textContent = '0%';
+    stage.classList.remove('live', 'failed'); stage.classList.add('loading'); dlg.classList.remove('is-live'); pct.textContent = '0%';
     const id = ++S.loadId, t0 = performance.now(), cached = bufs.has(d.model);
     const report = (ok, error) => dispatchEvent(new CustomEvent('galatea:showcase', { detail: { type: 'model_load', model: d.model, ok, error, cached, ms: Math.round(performance.now() - t0) } }));   // 给 analytics.js
     // 换角色时立刻撤下旧模型（不然旧模型还在画布上动，新角色的封面在底下，看起来两个叠在一起）
@@ -254,7 +260,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
       if (vrm.lookAt) { const t = new THREE.Object3D(); scene.add(t); vrm.lookAt.target = t; S.look = t; }
       scene.add(vrm.scene); frame();
       await play(S.motion);
-      stage.classList.remove('loading'); stage.classList.add('live'); if (id === S.loadId) report(true);
+      stage.classList.remove('loading'); stage.classList.add('live'); dlg.classList.add('is-live'); if (id === S.loadId) report(true);   // 3D 起来了：封面那张静态大头退场，换成实时特写
     } catch (e) { console.error(e); stage.classList.remove('loading'); stage.classList.add('failed'); if (id === S.loadId) report(false, e && e.message); }
   }
 
