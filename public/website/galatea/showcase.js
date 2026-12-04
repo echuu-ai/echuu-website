@@ -33,7 +33,9 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     return new Response(stream).arrayBuffer();
   }
 
-  let cam2 = null, dual = null;   // 左边特写镜头
+  let cam2 = null, dual = null;
+  // 手机上特写 + 名字那一截（和 resize() 里的 34% + BAND 对齐）
+  const swipeZone = (e) => innerWidth <= 760 && e.clientY - stage.getBoundingClientRect().top < stage.clientHeight * .34 + 170;   // 左边特写镜头
   let renderer, scene, cam, clock, started = false, visible = false, composer = null, bloom = null, useBloom = false;
   const FX = {};   // 背景、浮光、地面光圈
   const S = { shot: 0, shotAt: 0, swayAt: -9, swayAmp: 0, tgt: null, vrm: null, mixer: null, actions: {}, current: null, motion: 'idle', yaw: 0, vyaw: 0, drag: null, key: null, loadId: 0, mouth: 0, blinkAt: 2 };
@@ -65,7 +67,7 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     composer.addPass(new OutputPass());
     new ResizeObserver(resize).observe(stage); resize();
     // 拖动转身
-    canvas.addEventListener('pointerdown', (e) => { S.drag = e.clientX; canvas.setPointerCapture(e.pointerId); stage.classList.add('dragging'); });
+    canvas.addEventListener('pointerdown', (e) => { if (swipeZone(e)) return; S.drag = e.clientX; canvas.setPointerCapture(e.pointerId); stage.classList.add('dragging'); });
     canvas.addEventListener('pointermove', (e) => { if (S.drag == null) return; const dx = e.clientX - S.drag; S.drag = e.clientX; S.vyaw = dx * .012; S.yaw += dx * .012; });
     const up = () => { S.drag = null; stage.classList.remove('dragging'); };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
@@ -319,7 +321,15 @@ import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-v
     if (opener && dlg.contains(document.activeElement)) opener.focus({ preventScroll: true });
     opener = null;
   }
-  const step = (k) => { const t = tabs[(cur + k + tabs.length) % tabs.length]; sfx('step'); opener = t; mark(t); show(t); t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
+  // 只横向把人物那排滚到当前这个，不动页面的竖向位置（手机上面板在下面，竖着滚会把面板顶走）
+  const step = (k) => { const t = tabs[(cur + k + tabs.length) % tabs.length]; sfx('step'); opener = t; mark(t); show(t);
+    const r = t.closest('.cast-row'), tb = t.getBoundingClientRect(), rb = r && r.getBoundingClientRect(); if (r) r.scrollBy({ left: tb.left + tb.width / 2 - rb.left - rb.width / 2, behavior: reduced ? 'auto' : 'smooth' }); };
+  // 手机：在特写和名字那一截左右滑换人（下面全身那截拖动是转身），不放翻页按钮
+  let sw = null;
+  dlg.addEventListener('pointerdown', (e) => { if (!swipeZone(e) || e.target.closest('button, a')) return; sw = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  dlg.addEventListener('pointerup', (e) => { if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y, fast = performance.now() - sw.t < 700; sw = null;
+    if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4 && fast) step(dx < 0 ? 1 : -1); });
+  dlg.addEventListener('pointercancel', () => { sw = null; });
   tabs.forEach((t) => {
     t.setAttribute('aria-controls', 'cast-detail'); t.setAttribute('aria-expanded', 'false');
     t.addEventListener('click', () => open(t));

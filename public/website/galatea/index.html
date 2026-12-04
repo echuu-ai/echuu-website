@@ -231,7 +231,8 @@ figcaption { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
   .cast-detail .sc-tip { bottom: 140px; }
   .cast-detail .sc-motions { left: 12px; right: 12px; bottom: 20px; max-width: none; justify-content: center; flex-wrap: nowrap; gap: 6px; }
   .cast-detail .sc-motion { padding: 10px 10px; font-size: 13px; }
-  .cd-prev, .cd-next { top: auto; bottom: 86px; } .cd-prev { left: auto; right: 72px; transform: none; } .cd-next { left: auto; right: 20px; transform: none; }
+  .cd-prev, .cd-next { display: none; }   /* 手机上左右滑换人 */
+  .cast-detail { touch-action: pan-y; -webkit-user-select: none; user-select: none; } .cd-ref { pointer-events: none; }   /* 参考图不吃手势，从它上面滑也能换人 */
 }
 }
 @media (prefers-reduced-motion: reduce) { .cast-sil, .cd-light, .cd-grain, .cd-head { animation: none !important; } .cast-detail.enter .cd-flash { animation: none; } }
@@ -606,7 +607,7 @@ html.tell .ovid cite { opacity: 0; } html.tell .ovid.told cite { opacity: 1; tra
 } }
 </script>
 <script type="module" src="galatea-vrm.js?v=21"></script>
-<script type="module" src="showcase.js?v=25"></script>
+<script type="module" src="showcase.js?v=26"></script>
 <script src="analytics.js?v=2" defer></script>
 <script>
 (() => {
